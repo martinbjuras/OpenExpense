@@ -50,8 +50,7 @@ struct SpendingView: View {
     }
 
     private var filteredTotal: Double {
-        let items = excludeRecurring ? filteredExpenses.filter { !$0.isRecurring } : filteredExpenses
-        return items.reduce(0) { $0 + $1.amount }
+        filteredExpenses.reduce(0) { $0 + $1.amount }
     }
 
     private var categoryTotals: [(category: Category, total: Double)] {
@@ -111,7 +110,7 @@ struct SpendingView: View {
         MinimalCard(padding: 20, cornerRadius: 24) {
             VStack(alignment: .leading, spacing: 14) {
                 HStack(alignment: .firstTextBaseline) {
-                    Text((selectedCategoryID == nil && cardFilter == .all ? "TOTAL SPENT" : "FILTERED SPEND") + (excludeRecurring ? " • EXCL. RECURRING" : ""))
+                    Text(selectedCategoryID == nil && cardFilter == .all ? "TOTAL SPENT" : "FILTERED SPEND")
                         .font(.system(size: 11, weight: .semibold))
                         .tracking(1.2)
                         .foregroundStyle(Theme.textSecondary)

@@ -388,9 +388,9 @@ func drawSpendingUI(screen: NSRect, p: Palette) {
     // Hero Spent Card
     let heroH: CGFloat = 315
     fillRoundedRect(NSRect(x: screen.minX + pad, y: y, width: contentW, height: heroH), radius: 48, fill: p.surface, stroke: p.border, lineWidth: 2)
-    drawText("TOTAL SPENT • EXCL. RECURRING", x: screen.minX + pad + 42, y: y + 38, width: 620, size: 22, weight: .semibold, color: p.textSecondary, tracking: 2.0)
-    drawText("22 items", x: screen.maxX - pad - 200, y: y + 38, width: 158, size: 24, weight: .medium, color: p.textTertiary, align: .right)
-    drawText("$929.50", x: screen.minX + pad + 42, y: y + 84, width: 600, size: 84, weight: .bold, color: p.textPrimary, rounded: true)
+    drawText("TOTAL SPENT", x: screen.minX + pad + 42, y: y + 38, width: 620, size: 22, weight: .semibold, color: p.textSecondary, tracking: 2.0)
+    drawText("24 items", x: screen.maxX - pad - 200, y: y + 38, width: 158, size: 24, weight: .medium, color: p.textTertiary, align: .right)
+    drawText("$2,229.50", x: screen.minX + pad + 42, y: y + 84, width: 600, size: 84, weight: .bold, color: p.textPrimary, rounded: true)
 
     let barW = contentW - 84
     fillRoundedRect(NSRect(x: screen.minX + pad + 42, y: y + 208, width: barW, height: 12), radius: 6, fill: p.surfaceElevated)
