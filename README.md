@@ -1,6 +1,14 @@
 # OpenExpense
 
-A pitch-black, minimal, open-source iOS budget tracker built with SwiftUI, SwiftData, and App Intents. Zero sign-up, zero cloud tracking, and automatic Apple Pay categorization.
+A pitch-black (and pure-white), minimal, open-source iOS budget tracker built with SwiftUI, SwiftData, and App Intents. Zero sign-up, zero cloud tracking, and automatic Apple Pay categorization.
+
+<p align="center">
+  <img src="AppStore/Screenshots/01_Overview_Dark.png" alt="Overview (Dark)" width="18%" />
+  <img src="AppStore/Screenshots/02_Spending_Dark.png" alt="Spending" width="18%" />
+  <img src="AppStore/Screenshots/03_QuickAdd_Dark.png" alt="Quick Add Expense" width="18%" />
+  <img src="AppStore/Screenshots/04_Income_Dark.png" alt="Income" width="18%" />
+  <img src="AppStore/Screenshots/05_LightMode_Overview.png" alt="Overview (Light)" width="18%" />
+</p>
 
 ## Features
 

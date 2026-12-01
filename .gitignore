@@ -1,13 +1,46 @@
-# Xcode
-xcuserdata/
-*.xcscmblueprint
-*.xccheckout
+# Xcode & Swift
 build/
 DerivedData/
+*.pbxuser
+!default.pbxuser
+*.mode1v3
+!default.mode1v3
+*.mode2v3
+!default.mode2v3
+*.perspectivev3
+!default.perspectivev3
+xcuserdata/
+*.xccheckout
+*.xcscmblueprint
+*.moved-aside
 *.hmap
 *.ipa
+*.xcarchive
 *.dSYM.zip
 *.dSYM
+timeline.xctimeline
+playground.xcworkspace
 
-# macOS
+# Swift Package Manager
+.build/
+.swiftpm/xcode/package.xcworkspace/contents.xcworkspacedata
+
+# Signing & Secrets
+*.p12
+*.cer
+*.mobileprovision
+*.key
+ExportOptions.plist
+
+# Duplicate App Store Connect upload sizes (kept locally, not needed in repo)
+AppStore/Screenshots-6.3/
+
+# macOS & Editors
 .DS_Store
+._*
+.Spotlight-V100
+.Trashes
+*.swp
+*~
+.vscode/
+.idea/

@@ -70,9 +70,9 @@ Initial release of OpenExpense — minimal, private, 100% on-device budget track
 ```
 
 ### URLs
-- **Privacy Policy URL:** `https://github.com/<your-username>/OpenExpense/blob/main/PRIVACY.md` *(update with your public GitHub URL)*
-- **Support URL:** `https://github.com/<your-username>/OpenExpense/issues`
-- **Marketing URL (optional):** `https://github.com/<your-username>/OpenExpense`
+- **Privacy Policy URL:** `https://github.com/martinbjuras/OpenExpense/blob/main/PRIVACY.md`
+- **Support URL:** `https://github.com/martinbjuras/OpenExpense/issues`
+- **Marketing URL (optional):** `https://github.com/martinbjuras/OpenExpense`
 
 ---
 
