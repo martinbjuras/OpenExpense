@@ -13,12 +13,11 @@ Guidance for coding agents working in this repository.
 
 ---
 
-## Build & Verification
+## Build, Testing & Screenshots
 
 The project uses Xcode's `PBXFileSystemSynchronizedRootGroup` (`objectVersion = 77`). Any `.swift` file or resource placed inside `OpenExpense/` is automatically included in the `OpenExpense` target without editing `project.pbxproj`.
 
-Verify builds from the repo root with:
-
+### 1. Verify iOS Build
 ```bash
 xcodebuild -project OpenExpense.xcodeproj \
   -scheme OpenExpense \
@@ -27,6 +26,20 @@ xcodebuild -project OpenExpense.xcodeproj \
   -derivedDataPath /tmp/OpenExpenseDerivedData \
   CODE_SIGNING_ALLOWED=NO \
   build
+```
+
+### 2. Run Integrity Tests
+Always run the integrity test suite after making changes. It verifies SwiftData schema registration, App Store / Siri `ITMS-90626` compliance, UI/theme guardrails, privacy manifest presence, screenshot integrity, and parsing/currency logic:
+
+```bash
+swift scripts/verify_integrity.swift
+```
+
+### 3. Regenerate Screenshots After UI Changes
+Whenever you change the visual layout, colors, or key screens, update `scripts/generate_screenshots.swift` if needed and re-run it to refresh both the README / 6.9" (`1290 × 2796`) and 6.3" (`1206 × 2622`) App Store screenshots:
+
+```bash
+swift scripts/generate_screenshots.swift
 ```
 
 ---
