@@ -78,4 +78,23 @@ enum NotificationManager {
         )
         UNUserNotificationCenter.current().add(request)
     }
+
+    static func sendApplePayFailedNotification(merchant: String?) {
+        guard isEnabled else { return }
+        let content = UNMutableNotificationContent()
+        content.title = "Couldn't log Apple Pay tap"
+        let cleanMerchant = merchant?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        if cleanMerchant.isEmpty {
+            content.body = "Amount was unavailable (offline?). Open OpenExpense to add it manually."
+        } else {
+            content.body = "Missing amount for \(cleanMerchant). Open OpenExpense to add it manually."
+        }
+        content.sound = .default
+        let request = UNNotificationRequest(
+            identifier: "applepay-failed-\(UUID().uuidString)",
+            content: content,
+            trigger: nil
+        )
+        UNUserNotificationCenter.current().add(request)
+    }
 }

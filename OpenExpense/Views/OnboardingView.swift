@@ -54,6 +54,7 @@ struct OnboardingView: View {
     @Binding var selectedTab: AppTab
     let onFinish: () -> Void
 
+    @AppStorage(CurrencyFormatter.currencyKey) private var selectedCurrency = CurrencyFormatter.currentCurrencyCode
     @State private var stepIndex = 0
     @State private var floatOffset: CGFloat = 0
 
@@ -71,13 +72,21 @@ struct OnboardingView: View {
             TutorialStep(
                 id: 0,
                 tab: .overview,
+                icon: "dollarsign.circle.fill",
+                accent: Theme.accentPositive,
+                title: "Choose Your Main Currency",
+                detail: "Pick the currency you budget in. Foreign purchases automatically convert to your home currency."
+            ),
+            TutorialStep(
+                id: 1,
+                tab: .overview,
                 icon: "calendar",
                 accent: Color(hex: "3B82F6"),
                 title: "Tap the Date for More Ranges",
                 detail: "Step month by month with the arrows, or tap the month name to view 3 Months, 6 Months, Year, All Time, or custom dates."
             ),
             TutorialStep(
-                id: 1,
+                id: 2,
                 tab: .overview,
                 icon: "square.grid.2x2.fill",
                 accent: Theme.accentPositive,
@@ -85,7 +94,7 @@ struct OnboardingView: View {
                 detail: "Net Balance, Income vs. Spending, Spend by Card, and Categories all live here. Tap any card or category to filter Spending."
             ),
             TutorialStep(
-                id: 2,
+                id: 3,
                 tab: .spending,
                 icon: "plus",
                 accent: Color(hex: "F59E0B"),
@@ -93,7 +102,7 @@ struct OnboardingView: View {
                 detail: "Tap + to log an expense with the one-thumb numpad, multi-currency travel picker, and monthly recurring toggle."
             ),
             TutorialStep(
-                id: 3,
+                id: 4,
                 tab: .income,
                 icon: "arrow.down.left",
                 accent: Theme.accentPositive,
@@ -101,7 +110,7 @@ struct OnboardingView: View {
                 detail: "Track paychecks, freelance work, or transfers here—optionally linked to a card—without cluttering your daily spending."
             ),
             TutorialStep(
-                id: 4,
+                id: 5,
                 tab: .settings,
                 icon: "wave.3.right",
                 accent: Color(hex: "8B5CF6"),
@@ -150,7 +159,13 @@ struct OnboardingView: View {
     private func arrowAndCard(w: CGFloat, h: CGFloat, safeTop: CGFloat, safeBottom: CGFloat) -> some View {
         switch stepIndex {
         case 0:
-            // Step 1 (Overview): Point curved arrow directly up-right to the Date Switcher
+            // Step 1 (Welcome): Centered currency picker card
+            tooltipCard
+                .frame(width: w - 40)
+                .position(x: w / 2, y: h / 2)
+
+        case 1:
+            // Step 2 (Overview): Point curved arrow directly up-right to the Date Switcher
             let cardCenterY = safeTop + 210
             let arrowFrom = CGPoint(x: w * 0.64, y: cardCenterY - 96 + floatOffset)
             let arrowTo = CGPoint(x: w - 96, y: safeTop + 48)
@@ -163,8 +178,8 @@ struct OnboardingView: View {
                 .frame(width: w - 40)
                 .position(x: w / 2, y: cardCenterY)
 
-        case 1:
-            // Step 2 (Overview): Point curved arrow up to the Overview Hero / Spend by Card area
+        case 2:
+            // Step 3 (Overview): Point curved arrow up to the Overview Hero / Spend by Card area
             let cardCenterY = h * 0.62
             let arrowFrom = CGPoint(x: w * 0.42, y: cardCenterY - 102 + floatOffset)
             let arrowTo = CGPoint(x: w * 0.50, y: safeTop + 255)
@@ -177,8 +192,8 @@ struct OnboardingView: View {
                 .frame(width: w - 40)
                 .position(x: w / 2, y: cardCenterY)
 
-        case 2:
-            // Step 3 (Spending): Point curved arrow down-right directly to the floating "+" button
+        case 3:
+            // Step 4 (Spending): Point curved arrow down-right directly to the floating "+" button
             let plusCenterX = min(w - 46, w / 2 + 126)
             let plusTopY = h - safeBottom - 76
             let cardCenterY = h - safeBottom - 265
@@ -193,8 +208,8 @@ struct OnboardingView: View {
                 .frame(width: w - 40)
                 .position(x: w / 2, y: cardCenterY)
 
-        case 3:
-            // Step 4 (Income): Point curved arrow up to the Income hero card
+        case 4:
+            // Step 5 (Income): Point curved arrow up to the Income hero card
             let cardCenterY = h * 0.58
             let arrowFrom = CGPoint(x: w * 0.56, y: cardCenterY - 100 + floatOffset)
             let arrowTo = CGPoint(x: w * 0.46, y: safeTop + 235)
@@ -208,7 +223,7 @@ struct OnboardingView: View {
                 .position(x: w / 2, y: cardCenterY)
 
         default:
-            // Step 5 (Settings): Point curved arrow up to the Apple Pay Auto-Logging card at top of Settings
+            // Step 6 (Settings): Point curved arrow up to the Apple Pay Auto-Logging card at top of Settings
             let cardCenterY = h * 0.50
             let arrowFrom = CGPoint(x: w * 0.48, y: cardCenterY - 100 + floatOffset)
             let arrowTo = CGPoint(x: w * 0.52, y: safeTop + 158)
@@ -255,6 +270,31 @@ struct OnboardingView: View {
                     .font(.system(size: 13.5))
                     .foregroundStyle(Theme.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
+
+                if stepIndex == 0 {
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(spacing: 8) {
+                            ForEach(CurrencyFormatter.commonCurrencies, id: \.code) { item in
+                                let isChosen = selectedCurrency.uppercased() == item.code
+                                Button {
+                                    Haptics.selection()
+                                    selectedCurrency = item.code
+                                } label: {
+                                    Text(item.name)
+                                        .font(.system(size: 13, weight: .semibold))
+                                        .foregroundStyle(isChosen ? Theme.buttonPrimaryFg : Theme.textSecondary)
+                                        .padding(.horizontal, 12)
+                                        .padding(.vertical, 8)
+                                        .background(
+                                            isChosen ? Theme.buttonPrimaryBg : Theme.surfaceElevated,
+                                            in: Capsule()
+                                        )
+                                }
+                                .buttonStyle(PressableButtonStyle())
+                            }
+                        }
+                    }
+                }
 
                 HStack {
                     HStack(spacing: 6) {

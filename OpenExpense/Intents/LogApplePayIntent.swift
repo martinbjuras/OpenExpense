@@ -44,6 +44,7 @@ struct LogApplePayIntent: AppIntent {
     @MainActor
     func perform() async throws -> some IntentResult {
         guard let rawAmount = CategorizationEngine.parseAmount(from: amountText), rawAmount > 0 else {
+            NotificationManager.sendApplePayFailedNotification(merchant: merchant)
             return .result()
         }
 
