@@ -4,12 +4,15 @@ Guidance for coding agents working in this repository.
 
 ## Project Overview
 
-**OpenExpense** is an open-source, 100% on-device iOS budget tracker built with **SwiftUI**, **SwiftData**, and **App Intents** (iOS 17.0+).
+**OpenExpense** is an open-source, 100% on-device budget tracker with two native apps in a single monorepo:
+- **iOS (`OpenExpense/`):** Primary platform — built with **SwiftUI**, **SwiftData**, and **App Intents** (iOS 17.0+).
+- **Android (`android/`):** Companion native port — built with **Kotlin**, **Jetpack Compose**, **Room**, and **DataStore** (API 26+).
 
 ### Core Principles
-- **Zero sign-up, zero backend, zero tracking:** All user data stays locally on-device (`SwiftData` + `UserDefaults`). The only network request is a read-only daily public exchange rate fetch (`open.er-api.com`) with zero user data sent and a built-in offline fallback.
+- **Zero sign-up, zero backend, zero tracking:** All user data stays locally on-device (`SwiftData` + `UserDefaults` on iOS; `Room` + `DataStore` on Android). The only network request is a read-only daily public exchange rate fetch (`open.er-api.com`) with zero user data sent and a built-in offline fallback.
 - **Minimal & adaptive UI:** Supports both pitch-black OLED Dark Mode (`#000000`) and pure-white Light Mode (`#FFFFFF`), plus System mode. Keep screens uncluttered and fast.
-- **Public open-source & App Store ready:** Never commit personal bank names, personal info, or personal signing details in placeholders or code. Keep `PrivacyInfo.xcprivacy` and `PRIVACY.md` accurate.
+- **Public open-source & store ready:** Never commit personal bank names, personal info, or personal signing details/keystores in placeholders or code. Keep `PrivacyInfo.xcprivacy` and `PRIVACY.md` accurate.
+- **iOS-first, parity-tracked workflow:** Build and refine features on iOS (`OpenExpense/`) first, then mirror schema, domain rules, and UX updates to `android/` in batches or per milestone so both apps stay in sync.
 
 ---
 
@@ -40,6 +43,21 @@ Whenever you change the visual layout, colors, or key screens, update `scripts/g
 
 ```bash
 swift scripts/generate_screenshots.swift
+```
+
+### 4. Verify Android Build & Launch on Emulator
+Whenever modifying `android/`, verify the debug APK compiles cleanly with JDK 17 and Gradle 8.11.1:
+
+```bash
+cd android
+JAVA_HOME=/opt/homebrew/opt/openjdk@17/libexec/openjdk.jdk/Contents/Home ./gradlew assembleDebug
+```
+
+To install and launch on the local `medium_phone` emulator via Android CLI:
+
+```bash
+android emulator start medium_phone
+android run --device emulator-5554 --apks android/app/build/outputs/apk/debug/app-debug.apk
 ```
 
 ---
@@ -106,4 +124,5 @@ OpenExpense/
 ### Domain Rules
 - **Recurring bills vs. budget:** Recurring expenses (`isRecurring == true`) always remain visible in Overview totals, Spend by Card, Spend by Category, and Spending. When `excludeRecurringFromMonthly` is enabled, they are excluded **only** from the monthly budget bar/percentage (`budgetSpent`).
 - **Multi-currency:** Foreign expenses store the converted home-currency approximation in `Expense.amount` (so all monthly totals and budgets stay in one currency) and preserve the original values in `originalAmount` and `originalCurrency`.
-- **Apple Pay & Shortcuts:** Keep `LogApplePayIntent` silent (returning `.result()` without a dialog) and send confirmation via `NotificationManager`. Record incoming card names via `ApplePayCardStore.record(...)` so users can import/link them in **Settings → Cards**.
+- **Apple Pay & Shortcuts (iOS):** Keep `LogApplePayIntent` silent (returning `.result()` without a dialog) and send confirmation via `NotificationManager` (or a failed-tap alert if amount is missing/offline). Record incoming card names via `ApplePayCardStore.record(...)` so users can import/link them in **Settings → Cards**.
+- **Google Wallet & Bank Auto-Logging (Android):** Handled on-device via `WalletNotificationListenerService` (`NotificationListenerService`) using `BankMessageParser` and `CategorizationEngine`. Keep all 7 Room entities in `android/.../data/entities/` aligned with the 7 SwiftData `@Model` types; bump `OpenExpenseDatabase` version and add a `Migration` if modifying existing columns after release.

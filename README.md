@@ -1,6 +1,6 @@
 # OpenExpense
 
-A pitch-black (and pure-white), minimal, open-source iOS budget tracker built with SwiftUI, SwiftData, and App Intents. Zero sign-up, zero cloud tracking, and automatic Apple Pay categorization.
+A pitch-black (and pure-white), minimal, open-source budget tracker for **iOS** (SwiftUI, SwiftData, App Intents) and **Android** (Kotlin, Jetpack Compose, Room). Zero sign-up, zero cloud tracking, and automatic Apple Pay / Google Wallet categorization.
 
 <p align="center">
   <img src="AppStore/Screenshots/01_Overview_Dark.png" alt="Overview (Dark)" width="18%" />
@@ -14,10 +14,10 @@ A pitch-black (and pure-white), minimal, open-source iOS budget tracker built wi
 
 - **Overview Tab & Per-Card Spending** — See your entire month at a glance: total spending, a breakdown by card (e.g. main savings card, rent/bills card, groceries card) with tap-to-expand category details, top categories, and your separate income summary.
 - **Fast, Minimal Spending Tracker** — Pure `#000000` OLED black UI, smooth spring animations, haptic feedback, card & category filtering, and a one-thumb custom numpad so logging an expense takes 2 seconds.
-- **Automatic Apple Pay Categorization & Card Matching** — Uses a native iOS App Intent (`LogApplePayIntent`) triggered by Apple Shortcuts' **Transaction** automation. Tap your card and OpenExpense matches both the **card** and **category** automatically (with optional per-card default categories as a fallback).
+- **Automatic Tap-to-Pay & Bank Logging** — On **iOS**, uses a native App Intent (`LogApplePayIntent`) triggered by Apple Shortcuts' **Transaction** automation. On **Android**, uses a native `NotificationListenerService` (`WalletNotificationListenerService`) to automatically capture Google Wallet / Google Pay and banking app notifications directly on-device.
 - **Separate Income Ledger** — Track paychecks, freelance work, or side-project payments in a dedicated **Income** tab with account labels (e.g. *Work Bank*) that never mix into your daily spending or card totals, with an optional collapsible *Net Overview*.
-- **Custom Categories & Optional Monthly Budget** — Clean defaults (Food, Coffee, Groceries, Transport, Shopping, Bills, Entertainment, Health, Other) that you can customize, plus an optional monthly spending target with a live progress bar.
-- **100% On-Device & Own Your Data** — Stored locally via SwiftData with auto-detected currency and one-tap **CSV** & **JSON** export.
+- **Custom Categories, Multi-Currency & Monthly Budget** — Clean defaults (Food, Coffee, Groceries, Transport, Shopping, Bills, Entertainment, Health, Other), offline-first daily FX conversion (`open.er-api.com`), monthly recurring bills, and an optional monthly spending target with a live progress bar.
+- **100% On-Device & Own Your Data** — Stored locally via SwiftData (iOS) or Room (Android) with one-tap **CSV** & **JSON** export and CSV import.
 
 ---
 
@@ -57,33 +57,39 @@ Whenever you tap Apple Pay, OpenExpense matches the merchant against your learne
 
 ---
 
+## Install on Android (API 26+)
+
+See [android/README.md](android/README.md) for full details.
+
+1. Open the `android/` folder in **Android Studio** (or build via CLI with JDK 17 + Android SDK 35):
+   ```bash
+   cd android
+   ./gradlew assembleDebug
+   ```
+2. Install the generated APK (`android/app/build/outputs/apk/debug/app-debug.apk`) on your Android phone or emulator.
+3. For automatic Google Wallet & bank notification logging, open **Settings → Google Wallet Auto-Logging** and grant Notification Access to **OpenExpense Auto-Logger**.
+
+---
+
 ## Project Structure
 
 ```
-OpenExpense/
+OpenExpense/                       # iOS app (SwiftUI + SwiftData + App Intents)
 ├── OpenExpenseApp.swift           # App entry point & SwiftData container
-├── Models/
-│   ├── Expense.swift              # Spending transaction model
-│   ├── Category.swift             # Customizable categories
-│   ├── IncomeEntry.swift          # Separate work & income ledger model
-│   └── MerchantRule.swift         # Learned merchant → category rules
-├── Services/
-│   ├── Persistence.swift          # Shared ModelContainer & default seeding
-│   ├── CategorizationEngine.swift # Merchant rule & keyword matching engine
-│   ├── CurrencyFormatter.swift    # Locale-aware currency formatting
-│   ├── DataExporter.swift         # CSV & JSON export
-│   └── NotificationManager.swift  # Apple Pay logged notifications
-├── Intents/
-│   ├── LogApplePayIntent.swift    # AppIntent for Shortcuts Transaction trigger
-│   └── OpenExpenseShortcuts.swift # AppShortcutsProvider
-├── Theme/
-│   ├── Theme.swift                # Pitch-black palette, springs, haptics
-│   └── Components.swift           # MinimalCard, MonthSwitcher, MinimalNumpad
-└── Views/
-    ├── RootTabView.swift          # Floating dark dock + contextual "+" button
-    ├── Spending/                  # SpendingView, AddExpenseSheet, ExpenseDetailSheet
-    ├── Income/                    # IncomeView, AddIncomeSheet
-    └── Settings/                  # SettingsView, ApplePaySetupView, CategoriesView, MerchantRulesView
+├── Models/                        # Expense, Category, Card, IncomeEntry, MerchantRule, RecurringExpense, BankParseRule
+├── Services/                      # Persistence, CategorizationEngine, ExchangeRateService, RecurringService, BankMessageParser, CSV/JSON
+├── Intents/                       # LogApplePayIntent, ParseBankMessageIntent, OpenExpenseShortcuts
+├── Theme/                         # Theme.swift, Components.swift
+└── Views/                         # RootTabView, OnboardingView, Overview, Spending, Income, Settings
+
+android/                           # Android app (Kotlin + Jetpack Compose + Room + DataStore)
+├── gradlew                        # Gradle 8.11.1 wrapper
+├── gradle/libs.versions.toml      # Version catalog
+└── app/src/main/java/com/openexpense/app/
+    ├── data/                      # Room entities, DAO, OpenExpenseDatabase, PreferencesManager
+    ├── service/                   # CategorizationEngine, ExchangeRateService, RecurringService, BankMessageParser, WalletNotificationListenerService
+    ├── viewmodel/                 # OpenExpenseViewModel
+    └── ui/                        # RootScreen, OnboardingOverlay, theme, components, overview, spending, income, settings
 ```
 
 ## License
