@@ -20,6 +20,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Contactless
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -178,10 +180,106 @@ private fun CardsManagerContent(uiState: AppUiState, viewModel: OpenExpenseViewM
     var name by remember { mutableStateOf("") }
     var subtitle by remember { mutableStateOf("") }
     var walletMatch by remember { mutableStateOf("") }
-    val palette = listOf("3B82F6", "10B981", "F59E0B", "EC4899", "8B5CF6", "EF4444")
+    val palette = listOf("34D399", "3B82F6", "F59E0B", "EC4899", "8B5CF6", "F87171")
     var selectedHex by remember { mutableStateOf(palette.first()) }
 
+    val unlinkedWalletCards = remember(uiState.discoveredWalletCards, uiState.cards) {
+        uiState.discoveredWalletCards.filter { raw ->
+            val lowered = raw.lowercase()
+            uiState.cards.none { card ->
+                val key = card.effectiveMatchKeyword
+                key.isNotEmpty() && (lowered == key || lowered.contains(key) || key.contains(lowered))
+            }
+        }
+    }
+
     Text("Cards & Accounts", color = colors.textPrimary, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+    Text(
+        "Add your cards or accounts so you can classify spending by source and auto-match them when tapping Google Wallet.",
+        color = colors.textSecondary,
+        fontSize = 13.sp
+    )
+
+    if (unlinkedWalletCards.isNotEmpty()) {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(
+                text = "DETECTED FROM GOOGLE WALLET",
+                color = colors.textSecondary,
+                fontSize = 11.sp,
+                fontWeight = FontWeight.SemiBold,
+                letterSpacing = 1.1.sp,
+                modifier = Modifier.padding(start = 4.dp)
+            )
+
+            MinimalCard(padding = 0.dp, cornerRadius = 18.dp) {
+                unlinkedWalletCards.forEachIndexed { idx, walletName ->
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 14.dp, vertical = 11.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Contactless,
+                            contentDescription = null,
+                            tint = colors.accentPositive,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Spacer(modifier = Modifier.width(10.dp))
+                        Text(
+                            text = walletName,
+                            color = colors.textPrimary,
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            modifier = Modifier.weight(1f)
+                        )
+                        Box(
+                            modifier = Modifier
+                                .clip(CircleShape)
+                                .background(colors.buttonPrimaryBg)
+                                .clickable {
+                                    viewModel.saveCard(
+                                        CardEntity(
+                                            name = walletName,
+                                            subtitle = "Imported from Google Wallet",
+                                            walletMatch = walletName,
+                                            colorHex = "34D399",
+                                            sortOrder = uiState.cards.size
+                                        )
+                                    )
+                                }
+                                .padding(horizontal = 12.dp, vertical = 6.dp)
+                        ) {
+                            Text(
+                                text = "Import",
+                                color = colors.buttonPrimaryFg,
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        }
+                        IconButton(
+                            onClick = { viewModel.removeDiscoveredWalletCard(walletName) },
+                            modifier = Modifier.size(28.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Close,
+                                contentDescription = "Dismiss",
+                                tint = colors.textTertiary,
+                                modifier = Modifier.size(15.dp)
+                            )
+                        }
+                    }
+                    if (idx < unlinkedWalletCards.lastIndex) {
+                        HorizontalDivider(
+                            color = colors.borderSubtle,
+                            thickness = 0.8.dp,
+                            modifier = Modifier.padding(start = 40.dp)
+                        )
+                    }
+                }
+            }
+        }
+    }
 
     MinimalCard(padding = 14.dp, cornerRadius = 18.dp) {
         SimpleInput(name, { name = it }, "Card name (e.g. Main Debit, Groceries)")
@@ -223,32 +321,39 @@ private fun CardsManagerContent(uiState: AppUiState, viewModel: OpenExpenseViewM
     }
 
     if (uiState.cards.isNotEmpty()) {
-        MinimalCard(padding = 0.dp, cornerRadius = 18.dp) {
+        MinimalCard(padding = 0.dp, cornerRadius = 20.dp) {
             uiState.cards.forEachIndexed { idx, card ->
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 14.dp, vertical = 10.dp),
+                        .padding(horizontal = 16.dp, vertical = 13.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Box(
                         modifier = Modifier
-                            .size(10.dp)
-                            .clip(CircleShape)
+                            .width(4.dp)
+                            .height(34.dp)
+                            .clip(RoundedCornerShape(4.dp))
                             .background(parseHexColor(card.colorHex))
                     )
-                    Spacer(modifier = Modifier.width(10.dp))
+                    Spacer(modifier = Modifier.width(14.dp))
                     Column(modifier = Modifier.weight(1f)) {
-                        Text(card.name, color = colors.textPrimary, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                        Text(card.name, color = colors.textPrimary, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
                         if (card.subtitle.isNotBlank()) {
-                            Text(card.subtitle, color = colors.textTertiary, fontSize = 11.sp)
+                            Text(card.subtitle, color = colors.textSecondary, fontSize = 12.sp)
                         }
                     }
                     IconButton(onClick = { viewModel.deleteCard(card) }) {
-                        Icon(Icons.Rounded.Delete, contentDescription = "Delete", tint = colors.accentDanger, modifier = Modifier.size(18.dp))
+                        Icon(Icons.Rounded.Delete, contentDescription = "Delete", tint = colors.textTertiary, modifier = Modifier.size(18.dp))
                     }
                 }
-                if (idx < uiState.cards.lastIndex) HorizontalDivider(color = colors.borderSubtle, thickness = 0.8.dp)
+                if (idx < uiState.cards.lastIndex) {
+                    HorizontalDivider(
+                        color = colors.borderSubtle,
+                        thickness = 0.8.dp,
+                        modifier = Modifier.padding(start = 34.dp)
+                    )
+                }
             }
         }
     }

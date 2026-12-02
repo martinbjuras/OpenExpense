@@ -302,6 +302,7 @@ class OpenExpenseViewModel(
     // Cards
     fun saveCard(card: CardEntity) = viewModelScope.launch { dao.upsertCard(card) }
     fun deleteCard(card: CardEntity) = viewModelScope.launch { dao.deleteCard(card) }
+    fun removeDiscoveredWalletCard(name: String) = viewModelScope.launch { prefsManager.removeDiscoveredCard(name) }
 
     // Categories
     fun saveCategory(category: CategoryEntity) = viewModelScope.launch { dao.upsertCategory(category) }

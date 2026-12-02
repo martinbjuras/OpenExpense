@@ -140,6 +140,16 @@ class PreferencesManager(private val context: Context) {
         }
     }
 
+    suspend fun removeDiscoveredCard(cardName: String) {
+        context.dataStore.edit { prefs ->
+            val current = prefs[Keys.DISCOVERED_WALLET_CARDS]
+                ?.split("|")
+                ?.filter { it.isNotBlank() && !it.equals(cardName, ignoreCase = true) }
+                ?: emptyList()
+            prefs[Keys.DISCOVERED_WALLET_CARDS] = current.joinToString("|")
+        }
+    }
+
     val discoveredCardsFlow: Flow<List<String>> = context.dataStore.data.map { prefs ->
         prefs[Keys.DISCOVERED_WALLET_CARDS]
             ?.split("|")
