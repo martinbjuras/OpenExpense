@@ -252,6 +252,8 @@ fun RootScreen(viewModel: OpenExpenseViewModel) {
         // First-launch interactive onboarding overlay
         if (!uiState.prefs.hasCompletedOnboarding) {
             OnboardingOverlay(
+                selectedCurrency = uiState.prefs.currencyCode,
+                onSelectCurrency = viewModel::setCurrencyCode,
                 onSwitchTab = { switchTab(it) },
                 onFinish = { viewModel.setHasCompletedOnboarding(true) }
             )

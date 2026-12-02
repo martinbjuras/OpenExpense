@@ -3,6 +3,7 @@ package com.openexpense.app.ui
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -14,10 +15,12 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.ArrowDownward
+import androidx.compose.material.icons.rounded.AttachMoney
 import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.Contactless
 import androidx.compose.material.icons.rounded.GridView
@@ -41,8 +44,10 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.openexpense.app.service.CurrencyFormatter
 import com.openexpense.app.ui.components.CategoryBadgeIcon
 import com.openexpense.app.ui.components.MinimalCard
+import com.openexpense.app.ui.spending.FilterChipPill
 import com.openexpense.app.ui.theme.OETheme
 import kotlin.math.PI
 import kotlin.math.atan2
@@ -59,6 +64,8 @@ private data class TutorialStep(
 
 @Composable
 fun OnboardingOverlay(
+    selectedCurrency: String,
+    onSelectCurrency: (String) -> Unit,
     onSwitchTab: (AppTab) -> Unit,
     onFinish: () -> Unit
 ) {
@@ -67,6 +74,13 @@ fun OnboardingOverlay(
 
     val steps = remember(colors) {
         listOf(
+            TutorialStep(
+                tab = AppTab.OVERVIEW,
+                icon = Icons.Rounded.AttachMoney,
+                accent = colors.accentPositive,
+                title = "Choose Your Main Currency",
+                detail = "Pick the currency you budget in. Foreign purchases automatically convert to your home currency."
+            ),
             TutorialStep(
                 tab = AppTab.OVERVIEW,
                 icon = Icons.Rounded.CalendarMonth,
@@ -125,49 +139,51 @@ fun OnboardingOverlay(
                 }
             }
     ) {
-        // Minimal curved pointer arrow
-        Canvas(modifier = Modifier.fillMaxSize()) {
-            val w = size.width
-            val h = size.height
-            val (from, control, to) = when (stepIndex) {
-                0 -> Triple(Offset(w * 0.64f, h * 0.34f), Offset(w * 0.76f, h * 0.20f), Offset(w * 0.80f, h * 0.11f))
-                1 -> Triple(Offset(w * 0.45f, h * 0.48f), Offset(w * 0.36f, h * 0.36f), Offset(w * 0.50f, h * 0.28f))
-                2 -> Triple(Offset(w * 0.72f, h * 0.66f), Offset(w * 0.86f, h * 0.78f), Offset(w * 0.86f, h * 0.86f))
-                3 -> Triple(Offset(w * 0.54f, h * 0.48f), Offset(w * 0.62f, h * 0.36f), Offset(w * 0.48f, h * 0.27f))
-                else -> Triple(Offset(w * 0.48f, h * 0.44f), Offset(w * 0.38f, h * 0.30f), Offset(w * 0.50f, h * 0.20f))
-            }
+        // Minimal curved pointer arrow (hidden on Step 1 currency setup)
+        if (stepIndex > 0) {
+            Canvas(modifier = Modifier.fillMaxSize()) {
+                val w = size.width
+                val h = size.height
+                val (from, control, to) = when (stepIndex) {
+                    1 -> Triple(Offset(w * 0.64f, h * 0.34f), Offset(w * 0.76f, h * 0.20f), Offset(w * 0.80f, h * 0.11f))
+                    2 -> Triple(Offset(w * 0.45f, h * 0.48f), Offset(w * 0.36f, h * 0.36f), Offset(w * 0.50f, h * 0.28f))
+                    3 -> Triple(Offset(w * 0.72f, h * 0.66f), Offset(w * 0.86f, h * 0.78f), Offset(w * 0.86f, h * 0.86f))
+                    4 -> Triple(Offset(w * 0.54f, h * 0.48f), Offset(w * 0.62f, h * 0.36f), Offset(w * 0.48f, h * 0.27f))
+                    else -> Triple(Offset(w * 0.48f, h * 0.44f), Offset(w * 0.38f, h * 0.30f), Offset(w * 0.50f, h * 0.20f))
+                }
 
-            val shaft = Path().apply {
-                moveTo(from.x, from.y)
-                quadraticTo(control.x, control.y, to.x, to.y)
-            }
-            drawPath(
-                path = shaft,
-                color = Color.White,
-                style = Stroke(width = 6f, cap = StrokeCap.Round, join = StrokeJoin.Round)
-            )
+                val shaft = Path().apply {
+                    moveTo(from.x, from.y)
+                    quadraticTo(control.x, control.y, to.x, to.y)
+                }
+                drawPath(
+                    path = shaft,
+                    color = Color.White,
+                    style = Stroke(width = 6f, cap = StrokeCap.Round, join = StrokeJoin.Round)
+                )
 
-            val angle = atan2((to.y - control.y).toDouble(), (to.x - control.x).toDouble())
-            val headLen = 28.0
-            val spread = PI / 5.5
-            val left = Offset(
-                (to.x - headLen * cos(angle - spread)).toFloat(),
-                (to.y - headLen * sin(angle - spread)).toFloat()
-            )
-            val right = Offset(
-                (to.x - headLen * cos(angle + spread)).toFloat(),
-                (to.y - headLen * sin(angle + spread)).toFloat()
-            )
-            val head = Path().apply {
-                moveTo(left.x, left.y)
-                lineTo(to.x, to.y)
-                lineTo(right.x, right.y)
+                val angle = atan2((to.y - control.y).toDouble(), (to.x - control.x).toDouble())
+                val headLen = 28.0
+                val spread = PI / 5.5
+                val left = Offset(
+                    (to.x - headLen * cos(angle - spread)).toFloat(),
+                    (to.y - headLen * sin(angle - spread)).toFloat()
+                )
+                val right = Offset(
+                    (to.x - headLen * cos(angle + spread)).toFloat(),
+                    (to.y - headLen * sin(angle + spread)).toFloat()
+                )
+                val head = Path().apply {
+                    moveTo(left.x, left.y)
+                    lineTo(to.x, to.y)
+                    lineTo(right.x, right.y)
+                }
+                drawPath(
+                    path = head,
+                    color = Color.White,
+                    style = Stroke(width = 6f, cap = StrokeCap.Round, join = StrokeJoin.Round)
+                )
             }
-            drawPath(
-                path = head,
-                color = Color.White,
-                style = Stroke(width = 6f, cap = StrokeCap.Round, join = StrokeJoin.Round)
-            )
         }
 
         // Tooltip Card
@@ -221,6 +237,24 @@ fun OnboardingOverlay(
                     fontSize = 13.5.sp,
                     lineHeight = 19.sp
                 )
+
+                if (stepIndex == 0) {
+                    Spacer(modifier = Modifier.height(12.dp))
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        CurrencyFormatter.commonCurrencies.forEach { (code, label) ->
+                            FilterChipPill(
+                                label = label,
+                                selected = selectedCurrency.equals(code, ignoreCase = true),
+                                onClick = { onSelectCurrency(code) }
+                            )
+                        }
+                    }
+                }
 
                 Spacer(modifier = Modifier.height(16.dp))
                 Row(
