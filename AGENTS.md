@@ -89,8 +89,9 @@ OpenExpense/
 
 ## Conventions & Known Pitfalls
 
-### SwiftData Migrations
+### SwiftData Migrations & iOS 17 Compatibility
 - **Always provide inline default values** on any new non-optional stored property added to an existing `@Model` (e.g. `var isRecurring: Bool = false`) or make new properties optional (`Double?`, `String?`). Omitting inline defaults breaks automatic lightweight migration on existing devices (`CocoaError 134110`).
+- **To-many `@Relationship` arrays:** Always declare them as non-optional with `= []` (e.g. `var expenses: [Expense] = []`). Optional `[Model]?` relationships crash SwiftData on iOS 17.0 (`initialValue = nil`).
 - Every new `@Model` type must be registered in `Persistence.schema`.
 
 ### Theme & Styling

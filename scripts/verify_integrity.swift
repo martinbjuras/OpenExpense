@@ -50,6 +50,9 @@ for file in modelFiles {
             "@Model \(modelName) is registered in Persistence.schema"
         )
     }
+    // Prevent iOS 17.0 SwiftData crash on optional to-many array relationships without defaults
+    let hasOptionalArrayRel = content.range(of: #"@Relationship[\s\S]{0,120}?var\s+\w+\s*:\s*\[[A-Za-z0-9_]+\]\?"#, options: .regularExpression) != nil
+    expect(!hasOptionalArrayRel, "\((file as NSString).lastPathComponent) avoids iOS 17-crashing optional [Model]? relationships")
 }
 
 // MARK: - 2. App Store & Siri Compliance (ITMS-90626 + Privacy)

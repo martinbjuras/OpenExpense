@@ -35,9 +35,10 @@ enum AppTab: Int, CaseIterable {
 struct RootTabView: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(\.scenePhase) private var scenePhase
+    @AppStorage("hasCompletedOnboarding") private var hasCompletedOnboarding = false
 
     @State private var selectedTab: AppTab = .overview
-    @State private var selectedMonth: Date = .now
+    @State private var dateRange: DateRangeFilter = .currentMonth
     @State private var spendingCategoryFilter: UUID?
     @State private var spendingCardFilter: CardFilter = .all
     @State private var showAddExpense = false
@@ -50,7 +51,7 @@ struct RootTabView: View {
 
             TabView(selection: $selectedTab) {
                 OverviewView(
-                    selectedMonth: $selectedMonth,
+                    dateRange: $dateRange,
                     onSelectCardFilter: { filter in
                         spendingCardFilter = filter
                         spendingCategoryFilter = nil
@@ -65,17 +66,22 @@ struct RootTabView: View {
                 .tag(AppTab.overview)
 
                 SpendingView(
-                    selectedMonth: $selectedMonth,
+                    dateRange: $dateRange,
                     selectedCategoryID: $spendingCategoryFilter,
                     cardFilter: $spendingCardFilter
                 )
                 .tag(AppTab.spending)
 
-                IncomeView(selectedMonth: $selectedMonth)
+                IncomeView(dateRange: $dateRange)
                     .tag(AppTab.income)
 
-                SettingsView()
-                    .tag(AppTab.settings)
+                SettingsView(onReplayTutorial: {
+                    selectedTab = .overview
+                    withAnimation(Theme.springSnappy) {
+                        hasCompletedOnboarding = false
+                    }
+                })
+                .tag(AppTab.settings)
             }
             .tabViewStyle(.page(indexDisplayMode: .never))
             .ignoresSafeArea(edges: .bottom)
@@ -86,6 +92,16 @@ struct RootTabView: View {
             floatingDock
                 .padding(.horizontal, 20)
                 .padding(.bottom, 10)
+
+            if !hasCompletedOnboarding {
+                OnboardingView(selectedTab: $selectedTab) {
+                    withAnimation(Theme.springSnappy) {
+                        hasCompletedOnboarding = true
+                    }
+                }
+                .transition(.opacity)
+                .zIndex(10)
+            }
         }
         .sheet(isPresented: $showAddExpense) {
             AddExpenseSheet()

@@ -25,10 +25,33 @@ enum AppAppearance: String, CaseIterable, Identifiable {
     }
 }
 
+private final class KeyboardDismissGestureDelegate: NSObject, UIGestureRecognizerDelegate {
+    static let shared = KeyboardDismissGestureDelegate()
+
+    func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
+        var view = touch.view
+        while let current = view {
+            if current is UITextField || current is UITextView {
+                return false
+            }
+            view = current.superview
+        }
+        return true
+    }
+
+    func gestureRecognizer(
+        _ gestureRecognizer: UIGestureRecognizer,
+        shouldRecognizeSimultaneouslyWith otherGestureRecognizer: UIGestureRecognizer
+    ) -> Bool {
+        true
+    }
+}
+
 @MainActor
 @Observable
 final class ThemeManager {
     private static let storageKey = "appAppearance"
+    private static let keyboardDismissTag = "OpenExpense.KeyboardDismissTap"
 
     var appearance: AppAppearance {
         didSet {
@@ -47,6 +70,7 @@ final class ThemeManager {
         for scene in UIApplication.shared.connectedScenes {
             guard let windowScene = scene as? UIWindowScene else { continue }
             for window in windowScene.windows {
+                installKeyboardDismissTapIfNeeded(on: window)
                 if animated {
                     UIView.transition(
                         with: window,
@@ -61,6 +85,16 @@ final class ThemeManager {
                 }
             }
         }
+    }
+
+    private func installKeyboardDismissTapIfNeeded(on window: UIWindow) {
+        let alreadyInstalled = window.gestureRecognizers?.contains(where: { $0.name == Self.keyboardDismissTag }) ?? false
+        guard !alreadyInstalled else { return }
+        let tap = UITapGestureRecognizer(target: window, action: #selector(UIView.endEditing(_:)))
+        tap.name = Self.keyboardDismissTag
+        tap.cancelsTouchesInView = false
+        tap.delegate = KeyboardDismissGestureDelegate.shared
+        window.addGestureRecognizer(tap)
     }
 }
 

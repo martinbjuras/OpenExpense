@@ -8,13 +8,12 @@ struct IncomeView: View {
 
     @AppStorage(CurrencyFormatter.currencyKey) private var currencyCode = ""
 
-    @Binding var selectedMonth: Date
+    @Binding var dateRange: DateRangeFilter
     @State private var selectedCardID: UUID?
     @State private var editingEntry: IncomeEntry?
 
     private var monthIncome: [IncomeEntry] {
-        let cal = Calendar.current
-        return allIncome.filter { cal.isDate($0.date, equalTo: selectedMonth, toGranularity: .month) }
+        allIncome.filter { dateRange.contains($0.date) }
     }
 
     private var filteredIncome: [IncomeEntry] {
@@ -28,8 +27,9 @@ struct IncomeView: View {
 
     private var ytdTotalIncome: Double {
         let cal = Calendar.current
+        let yr = dateRange.referenceYear
         return allIncome
-            .filter { cal.isDate($0.date, equalTo: selectedMonth, toGranularity: .year) }
+            .filter { cal.component(.year, from: $0.date) == yr }
             .reduce(0) { $0 + $1.amount }
     }
 
@@ -68,7 +68,7 @@ struct IncomeView: View {
                 .font(.system(size: 28, weight: .bold, design: .rounded))
                 .foregroundStyle(Theme.textPrimary)
             Spacer()
-            MonthSwitcher(selectedMonth: $selectedMonth)
+            DateRangeSwitcher(range: $dateRange)
         }
     }
 
@@ -76,7 +76,7 @@ struct IncomeView: View {
         MinimalCard(padding: 20, cornerRadius: 24) {
             VStack(alignment: .leading, spacing: 14) {
                 HStack {
-                    Text(selectedCardID == nil ? "RECEIVED THIS MONTH" : "CARD INCOME")
+                    Text(selectedCardID == nil ? "RECEIVED • \(dateRange.periodCaption)" : "CARD INCOME")
                         .font(.system(size: 11, weight: .semibold))
                         .tracking(1.2)
                         .foregroundStyle(Theme.textSecondary)

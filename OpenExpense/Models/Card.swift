@@ -14,10 +14,10 @@ final class Card {
     var sortOrder: Int
 
     @Relationship(deleteRule: .nullify, inverse: \Expense.card)
-    var expenses: [Expense]?
+    var expenses: [Expense] = []
 
     @Relationship(deleteRule: .nullify, inverse: \IncomeEntry.card)
-    var incomeEntries: [IncomeEntry]?
+    var incomeEntries: [IncomeEntry] = []
 
     init(
         id: UUID = UUID(),

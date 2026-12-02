@@ -13,15 +13,14 @@ struct OverviewView: View {
     @AppStorage("overviewCardsExpanded") private var cardsExpanded = true
     @AppStorage("excludeRecurringFromMonthly") private var excludeRecurring = false
 
-    @Binding var selectedMonth: Date
+    @Binding var dateRange: DateRangeFilter
     let onSelectCardFilter: (CardFilter) -> Void
     let onSelectCategory: (UUID) -> Void
 
     @State private var showAddCard = false
 
     private var monthExpenses: [Expense] {
-        let cal = Calendar.current
-        return allExpenses.filter { cal.isDate($0.date, equalTo: selectedMonth, toGranularity: .month) }
+        allExpenses.filter { dateRange.contains($0.date) }
     }
 
     private var hasRecurringInMonth: Bool {
@@ -29,8 +28,7 @@ struct OverviewView: View {
     }
 
     private var monthIncome: [IncomeEntry] {
-        let cal = Calendar.current
-        return allIncome.filter { cal.isDate($0.date, equalTo: selectedMonth, toGranularity: .month) }
+        allIncome.filter { dateRange.contains($0.date) }
     }
 
     private var totalSpent: Double {
@@ -95,7 +93,7 @@ struct OverviewView: View {
                 .font(.system(size: 28, weight: .bold, design: .rounded))
                 .foregroundStyle(Theme.textPrimary)
             Spacer()
-            MonthSwitcher(selectedMonth: $selectedMonth)
+            DateRangeSwitcher(range: $dateRange)
         }
     }
 
@@ -178,7 +176,7 @@ struct OverviewView: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                 }
 
-                if budgetEnabled && budgetAmount > 0 {
+                if budgetEnabled && budgetAmount > 0 && dateRange.isSingleMonth {
                     let ratio = min(budgetSpent / budgetAmount, 1.0)
                     let barColor: Color = budgetSpent > budgetAmount
                         ? Theme.accentDanger
@@ -195,26 +193,24 @@ struct OverviewView: View {
 
                             Spacer()
 
-                            if hasRecurringInMonth || excludeRecurring {
-                                Button {
-                                    Haptics.selection()
-                                    withAnimation(Theme.springSnappy) {
-                                        excludeRecurring.toggle()
-                                    }
-                                } label: {
-                                    HStack(spacing: 4) {
-                                        Image(systemName: "arrow.triangle.2.circlepath")
-                                            .font(.system(size: 10, weight: .semibold))
-                                        Text(excludeRecurring ? "Excl. recurring" : "Incl. recurring")
-                                            .font(.system(size: 11, weight: .semibold))
-                                    }
-                                    .foregroundStyle(excludeRecurring ? Theme.accentWarning : Theme.textTertiary)
-                                    .padding(.horizontal, 8)
-                                    .padding(.vertical, 3)
-                                    .background(Theme.surfaceElevated, in: Capsule())
+                            Button {
+                                Haptics.selection()
+                                withAnimation(Theme.springSnappy) {
+                                    excludeRecurring.toggle()
                                 }
-                                .buttonStyle(PressableButtonStyle())
+                            } label: {
+                                HStack(spacing: 4) {
+                                    Image(systemName: "arrow.triangle.2.circlepath")
+                                        .font(.system(size: 10, weight: .semibold))
+                                    Text(excludeRecurring ? "Excl. recurring" : "Incl. recurring")
+                                        .font(.system(size: 11, weight: .semibold))
+                                }
+                                .foregroundStyle(excludeRecurring ? Theme.accentWarning : Theme.textTertiary)
+                                .padding(.horizontal, 8)
+                                .padding(.vertical, 3)
+                                .background(Theme.surfaceElevated, in: Capsule())
                             }
+                            .buttonStyle(PressableButtonStyle())
                         }
 
                         GeometryReader { geo in

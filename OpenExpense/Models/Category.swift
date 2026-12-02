@@ -12,7 +12,7 @@ final class Category {
     var isDefault: Bool
 
     @Relationship(deleteRule: .nullify, inverse: \Expense.category)
-    var expenses: [Expense]?
+    var expenses: [Expense] = []
 
     init(
         id: UUID = UUID(),

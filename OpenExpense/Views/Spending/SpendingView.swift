@@ -12,14 +12,13 @@ struct SpendingView: View {
     @AppStorage(CurrencyFormatter.currencyKey) private var currencyCode = ""
     @AppStorage("excludeRecurringFromMonthly") private var excludeRecurring = false
 
-    @Binding var selectedMonth: Date
+    @Binding var dateRange: DateRangeFilter
     @Binding var selectedCategoryID: UUID?
     @Binding var cardFilter: CardFilter
     @State private var editingExpense: Expense?
 
     private var monthExpenses: [Expense] {
-        let cal = Calendar.current
-        return allExpenses.filter { cal.isDate($0.date, equalTo: selectedMonth, toGranularity: .month) }
+        allExpenses.filter { dateRange.contains($0.date) }
     }
 
     private var budgetSpent: Double {
@@ -102,7 +101,7 @@ struct SpendingView: View {
                 .font(.system(size: 28, weight: .bold, design: .rounded))
                 .foregroundStyle(Theme.textPrimary)
             Spacer()
-            MonthSwitcher(selectedMonth: $selectedMonth)
+            DateRangeSwitcher(range: $dateRange)
         }
     }
 
@@ -128,7 +127,7 @@ struct SpendingView: View {
                     .contentTransition(.numericText())
                     .animation(Theme.springSmooth, value: filteredTotal)
 
-                if budgetEnabled && budgetAmount > 0 && selectedCategoryID == nil && cardFilter == .all {
+                if budgetEnabled && budgetAmount > 0 && dateRange.isSingleMonth && selectedCategoryID == nil && cardFilter == .all {
                     budgetProgressBar
                         .transition(.opacity.combined(with: .move(edge: .top)))
                 }

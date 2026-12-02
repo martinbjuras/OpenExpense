@@ -78,7 +78,7 @@ enum ExchangeRateService {
             }
         }
 
-        // 2. Check currency symbols
+        // 2. Check currency symbols (most specific multi-char prefixes first)
         if raw.contains("€") { return "EUR" }
         if raw.contains("£") { return "GBP" }
         if raw.contains("¥") { return "JPY" }
@@ -86,12 +86,23 @@ enum ExchangeRateService {
         if raw.contains("₩") { return "KRW" }
         if raw.contains("₺") { return "TRY" }
         if raw.contains("฿") { return "THB" }
-        if raw.contains("CA$") || upper.contains("CAD") { return "CAD" }
-        if raw.contains("A$") || upper.contains("AUD") { return "AUD" }
+        if raw.contains("zł") || raw.contains("ZŁ") { return "PLN" }
+        if raw.contains("CA$") { return "CAD" }
+        if raw.contains("A$") { return "AUD" }
+        if raw.contains("NZ$") { return "NZD" }
+        if raw.contains("HK$") { return "HKD" }
+        if raw.contains("S$") { return "SGD" }
+        if raw.contains("MX$") { return "MXN" }
         if raw.contains("R$") { return "BRL" }
         if raw.contains("QR") || raw.contains("ر.ق") { return "QAR" }
         if raw.contains("د.إ") { return "AED" }
         if raw.contains("﷼") { return "SAR" }
+        if upper.range(of: #"\bKD\b"#, options: .regularExpression) != nil { return "KWD" }
+        if upper.range(of: #"\bBD\b"#, options: .regularExpression) != nil { return "BHD" }
+        if upper.range(of: #"\bKR\b"#, options: .regularExpression) != nil {
+            let nordic: Set<String> = ["SEK", "NOK", "DKK"]
+            return nordic.contains(homeCurrency.uppercased()) ? homeCurrency.uppercased() : "SEK"
+        }
         if raw.contains("$") {
             // Respect home currency if it already uses "$" (USD, CAD, AUD, SGD, HKD, MXN, NZD)
             let dollarCurrencies: Set<String> = ["USD", "CAD", "AUD", "SGD", "HKD", "MXN", "NZD"]

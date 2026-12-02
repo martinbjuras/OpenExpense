@@ -19,6 +19,8 @@ struct SettingsView: View {
     @AppStorage(CurrencyFormatter.currencyKey) private var currencyCode = ""
     @AppStorage(NotificationManager.applePayNotificationsKey) private var applePayNotifications = true
 
+    var onReplayTutorial: (() -> Void)? = nil
+
     @State private var budgetInput = ""
     @State private var showResetConfirmation = false
     @State private var showCSVImporter = false
@@ -265,6 +267,15 @@ struct SettingsView: View {
                     sectionHeader("DATA & PRIVACY")
                     MinimalCard(padding: 0, cornerRadius: 20) {
                         VStack(spacing: 0) {
+                            Button {
+                                Haptics.light()
+                                onReplayTutorial?()
+                            } label: {
+                                settingsRow(icon: "book.pages", title: "App Walkthrough", detail: "Interactive guide")
+                            }
+
+                            Divider().background(Theme.borderSubtle).padding(.leading, 54)
+
                             Button {
                                 showCSVImporter = true
                             } label: {
