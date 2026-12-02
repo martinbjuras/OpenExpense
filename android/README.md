@@ -36,5 +36,30 @@ gradle assembleDebug
 
 1. Open **OpenExpense → Settings → Google Wallet Auto-Logging**.
 2. Tap **Grant Notification Access** and enable **OpenExpense Auto-Logger** in Android's Notification Access settings.
+   - *Android 13+ sideloaded APK note:* If **OpenExpense Auto-Logger** is grayed out ("Restricted setting"), open Android **Settings → Apps → OpenExpense → `⋮` (top right) → Allow restricted settings** once, then return to Notification Access.
 3. Optionally add custom bank notification rules in **Settings → Bank Notification Parser** for any banking app.
 4. Use the built-in **Test Auto-Log Simulator** to verify parsing without waiting for a real tap.
+
+## Beta Distribution (GitHub Releases + Signed APK)
+
+The workflow in `.github/workflows/android-release.yml` automatically builds and publishes a signed release APK whenever you push a version tag (e.g. `git tag v1.0.0-beta.1 && git push origin v1.0.0-beta.1`) or trigger it manually from the **Actions** tab.
+
+### One-Time Keystore & GitHub Secrets Setup
+
+1. Generate a private release keystore (keep it safe outside the repo—never commit `.jks` files):
+   ```bash
+   keytool -genkeypair -v \
+     -keystore ~/openexpense-release.jks \
+     -keyalg RSA -keysize 2048 -validity 10000 \
+     -alias openexpense
+   ```
+2. Base64-encode it for GitHub Secrets:
+   ```bash
+   base64 -i ~/openexpense-release.jks | pbcopy
+   ```
+3. In your GitHub repo (**Settings → Secrets and variables → Actions**), add:
+   - `ANDROID_KEYSTORE_BASE64` — pasted base64 string
+   - `ANDROID_KEYSTORE_PASSWORD` — your keystore password
+   - `ANDROID_KEY_ALIAS` — `openexpense`
+   - `ANDROID_KEY_PASSWORD` — your key password
+
