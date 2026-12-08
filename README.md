@@ -43,16 +43,26 @@ No paid Apple Developer account required — a regular free Apple ID works.
 
 Make sure **Apple Wallet notifications are ON** for your card (iOS **Settings → Notifications → Wallet** and in **Wallet → Card → `⋯` → Card Details**).
 
+### iOS 17–26
 1. Open **Shortcuts** → **Automation** tab → tap **+**.
-2. Choose **Transaction**, pick your card(s), select **Run Immediately**, and tap **Next**.
+2. Choose **Transaction**, select your card(s) if needed, choose **Run Immediately**, and tap **Next**.
 3. Tap **Create New Shortcut** (or **New Blank Automation**) → search **OpenExpense** → add **Log Card Transaction**.
 4. Confirm the top says **"Receive Transaction as Input"** *(if not, delete and start again from Automation → +)*.
 5. Link the fields:
-   - Tap **Amount** → **Select Variable** → **Shortcut Input** *(or **Transaction**)* → tap it again → choose **Amount**
-   - Repeat for **Merchant** → choose **Merchant**
-   - Tap `>` to expand **Card** → repeat and choose **Card or Pass**
-   - Leave **Category** empty for auto-categorization
-6. Tap **Done** *(don't tap Play ▶ during setup)*.
+   - Tap **Amount** → **Select Variable** → **Shortcut Input** → tap it again → **Amount**
+   - Repeat for **Merchant** → **Merchant**
+   - Tap `>` → **Card** → **Select Variable** → **Shortcut Input** → **Card or Pass**
+   - Leave **Category** empty and tap **Done** *(don't tap Play ▶)*.
+
+### iOS 27+
+1. Open **Shortcuts** → tap **+**.
+2. Tap the **Automation** filter or search **"Wallet"** → tap **"When I tap a Wallet Card or Pass"** *(select your card(s) if needed)*.
+3. Search **OpenExpense** → tap **Log Card Transaction**.
+4. Link the fields:
+   - Tap **Amount** → **Select Variable** → **Transaction** → tap **Transaction** → **Amount**
+   - Repeat for **Merchant** → **Merchant**
+   - Tap `>` → **Card** → **Select Variable** → **Transaction** → tap **Transaction** → **Card or Pass**
+   - Leave **Category** empty and tap **Done** *(don't tap Play ▶)*.
 
 > **Note:** Apple's Transaction trigger only fires for in-person NFC terminal taps while connected to Wi-Fi/Data. For online/in-app Apple Pay, use **Bank SMS Parser** or `+`.
 

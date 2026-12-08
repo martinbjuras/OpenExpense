@@ -2,44 +2,89 @@ import SwiftData
 import SwiftUI
 import UserNotifications
 
+private enum ShortcutsVersion: String, CaseIterable, Identifiable {
+    case ios17To26 = "iOS 17–26"
+    case ios27Plus = "iOS 27+"
+
+    var id: String { rawValue }
+
+    static var detected: ShortcutsVersion {
+        ProcessInfo.processInfo.operatingSystemVersion.majorVersion >= 27 ? .ios27Plus : .ios17To26
+    }
+}
+
 struct ApplePaySetupView: View {
     @Environment(\.modelContext) private var modelContext
     @State private var testStatus: String?
     @State private var notificationStatus: UNAuthorizationStatus = .notDetermined
     @State private var showTroubleshooting = false
+    @State private var version: ShortcutsVersion = .detected
 
-    private let steps: [(number: String, title: String, detail: String)] = [
-        (
-            "1",
-            "Shortcuts → Automation → +",
-            "Open Apple Shortcuts, go to the Automation tab, and tap +."
-        ),
-        (
-            "2",
-            "Choose Transaction",
-            "Pick your card(s), select Run Immediately, and tap Next."
-        ),
-        (
-            "3",
-            "Create New Shortcut",
-            "Tap Create New Shortcut (or New Blank Automation), search OpenExpense, and add Log Card Transaction."
-        ),
-        (
-            "4",
-            "Check \"Receive Transaction\"",
-            "The top should say \"Receive Transaction as Input\". If not, delete and start again from Automation → +."
-        ),
-        (
-            "5",
-            "Link Amount, Merchant & Card",
-            "Tap Amount → Select Variable → Shortcut Input (or Transaction) → tap it again → Amount. Repeat for Merchant, and expand (>) for Card."
-        ),
-        (
-            "6",
-            "Tap Done",
-            "Leave Category empty for auto-categorization, and don't tap Play (▶) during setup."
-        )
-    ]
+    private var steps: [(number: String, title: String, detail: String)] {
+        switch version {
+        case .ios17To26:
+            return [
+                (
+                    "1",
+                    "Shortcuts → Automation → +",
+                    "Open Apple Shortcuts, go to the Automation tab, and tap +."
+                ),
+                (
+                    "2",
+                    "Choose Transaction",
+                    "Select your card(s) if needed, choose Run Immediately, and tap Next."
+                ),
+                (
+                    "3",
+                    "Create New Shortcut",
+                    "Tap Create New Shortcut (or New Blank Automation), search OpenExpense, and add Log Card Transaction."
+                ),
+                (
+                    "4",
+                    "Check \"Receive Transaction\"",
+                    "The top should say \"Receive Transaction as Input\". If not, delete and start again from Automation → +."
+                ),
+                (
+                    "5",
+                    "Link Amount, Merchant & Card",
+                    "Tap Amount → Select Variable → Shortcut Input → tap it again → Amount. Repeat for Merchant, then tap (>) → Card → Select Variable → Shortcut Input → Card or Pass."
+                ),
+                (
+                    "6",
+                    "Tap Done",
+                    "Leave Category empty for auto-categorization, and don't tap Play (▶) during setup."
+                )
+            ]
+        case .ios27Plus:
+            return [
+                (
+                    "1",
+                    "Open Shortcuts → +",
+                    "Open Apple Shortcuts and tap +."
+                ),
+                (
+                    "2",
+                    "Add Wallet Trigger",
+                    "Tap the Automation filter or search \"Wallet\", then tap \"When I tap a Wallet Card or Pass\". Select your card(s) if needed."
+                ),
+                (
+                    "3",
+                    "Add OpenExpense Action",
+                    "Search OpenExpense and tap Log Card Transaction."
+                ),
+                (
+                    "4",
+                    "Link Amount & Merchant",
+                    "Tap Amount → Select Variable → Transaction → tap Transaction → Amount. Repeat for Merchant."
+                ),
+                (
+                    "5",
+                    "Link Card & Save",
+                    "Tap (>) → Card → Select Variable → Transaction → tap Transaction → Card or Pass. Leave Category empty and tap Done (don't tap Play ▶)."
+                )
+            ]
+        }
+    }
 
     var body: some View {
         ScrollView(showsIndicators: false) {
@@ -87,6 +132,29 @@ struct ApplePaySetupView: View {
                         }
                     }
                 }
+
+                // Compact iOS Version Pill Toggle
+                HStack(spacing: 4) {
+                    ForEach(ShortcutsVersion.allCases) { option in
+                        let selected = version == option
+                        Button {
+                            Haptics.selection()
+                            withAnimation(Theme.springSnappy) {
+                                version = option
+                            }
+                        } label: {
+                            Text(option.rawValue)
+                                .font(.system(size: 13, weight: .semibold))
+                                .foregroundStyle(selected ? Theme.buttonPrimaryFg : Theme.textSecondary)
+                                .frame(maxWidth: .infinity)
+                                .padding(.vertical, 8)
+                                .background(selected ? Theme.buttonPrimaryBg : Color.clear, in: Capsule())
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+                .padding(4)
+                .background(Theme.surfaceElevated, in: Capsule())
 
                 // Single Clean Steps Card
                 MinimalCard(padding: 0, cornerRadius: 20) {
