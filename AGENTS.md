@@ -89,8 +89,7 @@ OpenExpense/
 │   └── NotificationManager.swift    # Local notifications + foreground banner delegate
 ├── Intents/
 │   ├── LogApplePayIntent.swift      # AppIntent for Shortcuts "Transaction" automation
-│   ├── ParseBankMessageIntent.swift # AppIntent for Shortcuts "Message" automation
-│   └── OpenExpenseShortcuts.swift   # AppShortcutsProvider
+│   └── ParseBankMessageIntent.swift # AppIntent for Shortcuts "Message" automation
 ├── Theme/
 │   ├── Theme.swift                  # ThemeManager (@Observable), adaptive Colors, springs, haptics, keyboard swipe helper
 │   └── Components.swift             # MinimalCard, CategoryBadge, MonthSwitcher, MinimalNumpad, MinimalEmptyState

@@ -51,7 +51,7 @@ OpenExpense includes an interactive setup checklist, iOS-version-specific guide,
 1. Open the Apple **Shortcuts** app on your iPhone → go to the **Automation** tab → tap **+**.
 2. Choose **Transaction**.
 3. Select the Apple Wallet card(s) you want to track, choose **Run Immediately**, and turn off *Notify When Run* if you only want OpenExpense's alert.
-4. Tap **New Blank Automation**, search for **OpenExpense**, and add **Log Card Transaction**.
+4. Tap **Next**, then tap **Create New Shortcut** (or **New Blank Automation**) first → tap **Add Action** → search for **OpenExpense** → pick **Log Card Transaction**.
 5. Link the fields based on your iOS version *(leaving Amount or Merchant unlinked will cause Shortcuts to pop up asking you to type them)*:
    - **iOS 17–26 (`Shortcut Input`):**
      - **Amount** → tap **Shortcut Input** above the keyboard (or *Select Variable → Shortcut Input*) → tap the blue `Shortcut Input` pill → choose *Amount*
@@ -89,7 +89,7 @@ OpenExpense/                       # iOS app (SwiftUI + SwiftData + App Intents)
 ├── OpenExpenseApp.swift           # App entry point & SwiftData container
 ├── Models/                        # Expense, Category, Card, IncomeEntry, MerchantRule, RecurringExpense, BankParseRule
 ├── Services/                      # Persistence, CategorizationEngine, ExchangeRateService, RecurringService, BankMessageParser, CSV/JSON
-├── Intents/                       # LogApplePayIntent, ParseBankMessageIntent, OpenExpenseShortcuts
+├── Intents/                       # LogApplePayIntent, ParseBankMessageIntent
 ├── Theme/                         # Theme.swift, Components.swift
 └── Views/                         # RootTabView, OnboardingView, Overview, Spending, Income, Settings
 

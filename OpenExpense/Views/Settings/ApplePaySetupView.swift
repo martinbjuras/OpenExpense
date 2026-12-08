@@ -58,8 +58,8 @@ struct ApplePaySetupView: View {
             ),
             (
                 "3",
-                "Add OpenExpense Action",
-                "Tap \"New Blank Automation\", search for OpenExpense, and pick \"Log Card Transaction\"."
+                "Create New Shortcut & Add Action",
+                "Tap \"Create New Shortcut\" (or \"New Blank Automation\") first — then tap Add Action, search for OpenExpense, and pick \"Log Card Transaction\"."
             ),
             (
                 "4",
