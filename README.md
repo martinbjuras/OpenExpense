@@ -41,30 +41,20 @@ No paid Apple Developer account required — a regular free Apple ID works.
 
 ## Set Up Automatic Apple Pay Logging
 
-OpenExpense includes an interactive setup checklist, iOS-version-specific guide, and tap simulator inside **Settings → Apple Pay Auto-Logging**.
+Make sure **Apple Wallet notifications are ON** for your card (iOS **Settings → Notifications → Wallet** and in **Wallet → Card → `⋯` → Card Details**).
 
-### Before You Start
-- **Keep Apple Wallet Notifications ON:** Enable notifications in iOS **Settings → Notifications → Wallet** and on each card (**Wallet → Card → `⋯` → Card Details → Notifications**). Without Wallet notifications, iOS won't fire the automation.
-- **In-Person NFC Taps Only:** Apple's Shortcuts **Transaction** trigger only fires for physical terminal / transit taps (not online Safari or in-app Apple Pay checkouts—use OpenExpense's **Bank SMS Parser** or `+` for those).
+1. Open **Shortcuts** → **Automation** tab → tap **+**.
+2. Choose **Transaction**, pick your card(s), select **Run Immediately**, and tap **Next**.
+3. Tap **Create New Shortcut** (or **New Blank Automation**) → search **OpenExpense** → add **Log Card Transaction**.
+4. Confirm the top says **"Receive Transaction as Input"** *(if not, delete and start again from Automation → +)*.
+5. Link the fields:
+   - Tap **Amount** → **Select Variable** → **Shortcut Input** *(or **Transaction**)* → tap it again → choose **Amount**
+   - Repeat for **Merchant** → choose **Merchant**
+   - Tap `>` to expand **Card** → repeat and choose **Card or Pass**
+   - Leave **Category** empty for auto-categorization
+6. Tap **Done** *(don't tap Play ▶ during setup)*.
 
-### Automation Steps
-1. Open the Apple **Shortcuts** app on your iPhone → go to the **Automation** tab → tap **+**.
-2. Choose **Transaction**.
-3. Select the Apple Wallet card(s) you want to track, choose **Run Immediately**, and turn off *Notify When Run* if you only want OpenExpense's alert.
-4. Tap **Next**, then tap **Create New Shortcut** (or **New Blank Automation**) first → tap **Add Action** → search for **OpenExpense** → pick **Log Card Transaction**.
-5. Link the fields based on your iOS version *(leaving Amount or Merchant unlinked will cause Shortcuts to pop up asking you to type them)*:
-   - **iOS 17–26 (`Shortcut Input`):**
-     - **Amount** → tap **Shortcut Input** above the keyboard (or *Select Variable → Shortcut Input*) → tap the blue `Shortcut Input` pill → choose *Amount*
-     - **Merchant** → repeat and choose *Merchant* (or *Name*)
-     - **Card** *(tap `>` to expand)* → repeat and choose *Card or Pass*
-   - **iOS 27+ (`Transaction`):**
-     - **Amount** → tap → **Select Variable** → **Transaction** → tap **Transaction** → choose *Amount*
-     - **Merchant** → repeat and choose *Merchant*
-     - **Card** *(tap `>` to expand)* → repeat and choose *Card or Pass*
-   - **Category** → leave empty so OpenExpense auto-categorizes it!
-6. Tap **Done** *(do not press the Play ▶ button during setup—there is no live tap yet)*.
-
-Whenever you tap Apple Pay, OpenExpense matches the merchant against your learned rules and built-in keywords, logs it instantly, and sends an optional quiet confirmation notification. If you ever recategorize a transaction in the app, toggle **"Remember for Apple Pay"** and it will categorize that merchant automatically forever.
+> **Note:** Apple's Transaction trigger only fires for in-person NFC terminal taps while connected to Wi-Fi/Data. For online/in-app Apple Pay, use **Bank SMS Parser** or `+`.
 
 ---
 
