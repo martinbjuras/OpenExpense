@@ -73,13 +73,39 @@ object BankMessageParser {
     }.getOrNull()
 
     private fun extractSmartAmount(text: String): Double? {
-        val patterns = listOf(
-            """(?:[$€£¥₹]|USD|EUR|GBP|QAR|AED|SAR|CAD|AUD|SEK|NOK|DKK|CHF)\s*([0-9][0-9,\.]*)""",
-            """([0-9][0-9,\.]*)\s*(?:USD|EUR|GBP|QAR|AED|SAR|CAD|AUD|SEK|NOK|DKK|CHF|kr)""",
+        // 1. Check known currency symbols (including EGP formats like E£, L.E., ج.م)
+        val symbolPatterns = listOf(
+            """(?:E£|£E|L\.?E\.?|ج\.م|ر\.ق|د\.إ|ر\.س|د\.ك|د\.ب|ر\.ع|د\.أ|د\.م|QR|KD|BD|JD|RM|Rp\.?|Rs\.?|KSh|[$€£¥₹₩₺฿₪₱₫₦₴৳₾₡₵])\s*([0-9][0-9,\.]*)""",
+            """([0-9][0-9,\.]*)\s*(?:E£|£E|L\.?E\.?|ج\.م|ر\.ق|د\.إ|ر\.س|kr|zł|Kč|Ft|lei)\b"""
+        )
+        for (pattern in symbolPatterns) {
+            val raw = firstCapture(pattern, text) ?: continue
+            val parsed = CategorizationEngine.parseAmount(raw)
+            if (parsed != null && parsed > 0.0) return parsed
+        }
+
+        // 2. Check any known 3-letter ISO currency code adjacent to a number (e.g. "EGP 250.00", "250.00 EGP")
+        val knownCodes = ExchangeRateService.allKnownCurrencyCodes()
+        val isoPatterns = listOf(
+            Triple(Regex("""\b([A-Z]{3})\s*([0-9][0-9,\.]*)""", RegexOption.IGNORE_CASE), 1, 2),
+            Triple(Regex("""([0-9][0-9,\.]*)\s*([A-Z]{3})\b""", RegexOption.IGNORE_CASE), 2, 1)
+        )
+        for ((regex, codeGroup, amountGroup) in isoPatterns) {
+            for (match in regex.findAll(text)) {
+                val code = match.groupValues[codeGroup].uppercase()
+                if (code in knownCodes) {
+                    val parsed = CategorizationEngine.parseAmount(match.groupValues[amountGroup])
+                    if (parsed != null && parsed > 0.0) return parsed
+                }
+            }
+        }
+
+        // 3. Fallback keyword & decimal amount patterns
+        val fallbackPatterns = listOf(
             """(?:spent|paid|purchase|charged|debited|credited|received|amount|total)[^0-9]{0,12}([0-9][0-9,\.]*)""",
             """([0-9]+[\.,][0-9]{2})"""
         )
-        for (pattern in patterns) {
+        for (pattern in fallbackPatterns) {
             val raw = firstCapture(pattern, text) ?: continue
             val parsed = CategorizationEngine.parseAmount(raw)
             if (parsed != null && parsed > 0.0) return parsed

@@ -269,9 +269,9 @@ fun RootScreen(viewModel: OpenExpenseViewModel) {
                 showAddExpense = false
                 editingExpense = null
             },
-            onSave = { amount, merchant, dateMillis, note, catId, cardId, isRec, foreignCur, rememberRule, existingId ->
+            onSave = { amount, merchant, dateMillis, note, catId, cardId, isRec, foreignCur, rememberRule, existingId, customConverted ->
                 viewModel.saveExpense(
-                    amount, merchant, dateMillis, note, catId, cardId, isRec, foreignCur, rememberRule, existingId
+                    amount, merchant, dateMillis, note, catId, cardId, isRec, foreignCur, rememberRule, existingId, customConverted
                 )
             },
             onDelete = { viewModel.deleteExpense(it) }
@@ -287,8 +287,8 @@ fun RootScreen(viewModel: OpenExpenseViewModel) {
                 showAddIncome = false
                 editingIncome = null
             },
-            onSave = { amount, source, accLabel, dateMillis, note, cardId, foreignCur, existingId ->
-                viewModel.saveIncome(amount, source, accLabel, dateMillis, note, cardId, foreignCur, existingId)
+            onSave = { amount, source, accLabel, dateMillis, note, cardId, foreignCur, existingId, customConverted ->
+                viewModel.saveIncome(amount, source, accLabel, dateMillis, note, cardId, foreignCur, existingId, customConverted)
             },
             onDelete = { viewModel.deleteIncome(it) }
         )

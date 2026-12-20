@@ -9,6 +9,10 @@ struct IncomeDetailSheet: View {
     @Bindable var entry: IncomeEntry
 
     @State private var amountText: String
+    @State private var entryCurrencyCode: String
+    @State private var convertedAmountText: String
+    @State private var isConvertedManuallyEdited = false
+    @FocusState private var isConvertedFieldFocused: Bool
     @State private var source: String
     @State private var accountLabel: String
     @State private var note: String
@@ -17,7 +21,20 @@ struct IncomeDetailSheet: View {
 
     init(entry: IncomeEntry) {
         self.entry = entry
-        _amountText = State(initialValue: String(format: "%.2f", entry.amount))
+        let homeCode = CurrencyFormatter.currentCurrencyCode
+        let initialCurrency: String
+        let initialEntryAmount: Double
+        if let origCurrency = entry.originalCurrency, !origCurrency.isEmpty,
+           let origAmount = entry.originalAmount {
+            initialCurrency = origCurrency.uppercased()
+            initialEntryAmount = origAmount
+        } else {
+            initialCurrency = homeCode
+            initialEntryAmount = entry.amount
+        }
+        _entryCurrencyCode = State(initialValue: initialCurrency)
+        _amountText = State(initialValue: String(format: "%.2f", initialEntryAmount))
+        _convertedAmountText = State(initialValue: String(format: "%.2f", entry.amount))
         _source = State(initialValue: entry.source)
         _accountLabel = State(initialValue: entry.accountLabel)
         _note = State(initialValue: entry.note)
@@ -25,16 +42,23 @@ struct IncomeDetailSheet: View {
         _selectedCard = State(initialValue: entry.card)
     }
 
+    private var homeCurrencyCode: String {
+        CurrencyFormatter.currentCurrencyCode
+    }
+
+    private var isForeignCurrency: Bool {
+        entryCurrencyCode.uppercased() != homeCurrencyCode.uppercased()
+    }
+
     var body: some View {
         NavigationStack {
             ScrollView(showsIndicators: false) {
                 VStack(alignment: .leading, spacing: 20) {
-                    if let origAmount = entry.originalAmount,
-                       let origCurrency = entry.originalCurrency {
+                    if isForeignCurrency {
                         HStack(spacing: 8) {
                             Image(systemName: "globe")
                                 .font(.system(size: 13, weight: .semibold))
-                            Text("Originally \(CurrencyFormatter.format(origAmount, currencyCode: origCurrency)) • edit converted amount below if bank FX differed")
+                            Text("Converted to \(homeCurrencyCode) automatically • edit converted amount below if bank FX differed")
                                 .font(.system(size: 12, weight: .medium))
                         }
                         .foregroundStyle(Theme.textSecondary)
@@ -50,12 +74,64 @@ struct IncomeDetailSheet: View {
 
                     MinimalCard(padding: 16, cornerRadius: 18) {
                         VStack(spacing: 14) {
-                            fieldRow(label: "Amount (\(CurrencyFormatter.currentSymbol))") {
+                            fieldRow(label: "Amount (\(CurrencyFormatter.symbol(for: entryCurrencyCode)))") {
                                 TextField("0.00", text: $amountText)
                                     .keyboardType(.decimalPad)
                                     .multilineTextAlignment(.trailing)
                                     .font(.system(size: 18, weight: .bold, design: .rounded))
                                     .foregroundStyle(Theme.accentPositive)
+                                    .onChange(of: amountText) { _, newValue in
+                                        if isForeignCurrency && !isConvertedManuallyEdited,
+                                           let parsed = CategorizationEngine.parseAmount(from: newValue), parsed > 0 {
+                                            let converted = ExchangeRateService.convert(parsed, from: entryCurrencyCode, to: homeCurrencyCode)
+                                            convertedAmountText = String(format: "%.2f", converted)
+                                        }
+                                    }
+                            }
+
+                            Divider().background(Theme.borderSubtle)
+
+                            HStack {
+                                Text("Currency")
+                                    .font(.system(size: 14, weight: .medium))
+                                    .foregroundStyle(Theme.textSecondary)
+                                Spacer()
+                                Picker("Currency", selection: $entryCurrencyCode) {
+                                    ForEach(CurrencyFormatter.pickerCurrencies(including: entryCurrencyCode), id: \.code) { currency in
+                                        Text(currency.name).tag(currency.code)
+                                    }
+                                }
+                                .pickerStyle(.menu)
+                                .labelsHidden()
+                                .lineLimit(1)
+                                .fixedSize(horizontal: true, vertical: false)
+                                .tint(Theme.textPrimary)
+                                .onChange(of: entryCurrencyCode) { _, newCode in
+                                    isConvertedManuallyEdited = false
+                                    if newCode.uppercased() != homeCurrencyCode.uppercased(),
+                                       let parsed = CategorizationEngine.parseAmount(from: amountText), parsed > 0 {
+                                        let converted = ExchangeRateService.convert(parsed, from: newCode, to: homeCurrencyCode)
+                                        convertedAmountText = String(format: "%.2f", converted)
+                                    }
+                                }
+                            }
+
+                            if isForeignCurrency {
+                                Divider().background(Theme.borderSubtle)
+
+                                fieldRow(label: "In \(homeCurrencyCode) (\(CurrencyFormatter.symbol(for: homeCurrencyCode)))") {
+                                    TextField("0.00", text: $convertedAmountText)
+                                        .keyboardType(.decimalPad)
+                                        .multilineTextAlignment(.trailing)
+                                        .font(.system(size: 16, weight: .semibold, design: .rounded))
+                                        .foregroundStyle(Theme.textSecondary)
+                                        .focused($isConvertedFieldFocused)
+                                        .onChange(of: convertedAmountText) { _, _ in
+                                            if isConvertedFieldFocused {
+                                                isConvertedManuallyEdited = true
+                                            }
+                                        }
+                                }
                             }
 
                             Divider().background(Theme.borderSubtle)
@@ -212,7 +288,19 @@ struct IncomeDetailSheet: View {
 
     private func saveChanges() {
         if let parsed = CategorizationEngine.parseAmount(from: amountText), parsed > 0 {
-            entry.amount = parsed
+            if isForeignCurrency {
+                entry.originalAmount = parsed
+                entry.originalCurrency = entryCurrencyCode.uppercased()
+                if let customConverted = CategorizationEngine.parseAmount(from: convertedAmountText), customConverted > 0 {
+                    entry.amount = customConverted
+                } else {
+                    entry.amount = ExchangeRateService.convert(parsed, from: entryCurrencyCode, to: homeCurrencyCode)
+                }
+            } else {
+                entry.amount = parsed
+                entry.originalAmount = nil
+                entry.originalCurrency = nil
+            }
         }
         let cleanSource = source.trimmingCharacters(in: .whitespacesAndNewlines)
         if !cleanSource.isEmpty {

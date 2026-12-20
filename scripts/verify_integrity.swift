@@ -165,9 +165,22 @@ expect(parseAmount(from: "no numbers") == nil, "Returns nil for non-numeric inpu
 
 // Verify fallback exchange rates exist for key currencies in ExchangeRateService.swift
 let exchangeSrc = readText("OpenExpense/Services/ExchangeRateService.swift")
-for code in ["USD", "EUR", "GBP", "QAR", "AED", "JPY", "CAD", "AUD"] {
+let formatterSrc = readText("OpenExpense/Services/CurrencyFormatter.swift")
+for code in ["USD", "EUR", "GBP", "EGP", "QAR", "AED", "JOD", "MAD", "JPY", "CNY", "CAD", "AUD", "MYR", "PHP", "NGN", "KES"] {
     expect(exchangeSrc.contains("\"\(code)\":"), "ExchangeRateService includes offline fallback rate for \(code)")
+    expect(formatterSrc.contains("\"\(code)\","), "CurrencyFormatter includes \(code) in commonCurrencies")
 }
+if let egpRange = exchangeSrc.range(of: "\"E£\""), let gbpRange = exchangeSrc.range(of: "raw.contains(\"£\")") {
+    expect(egpRange.lowerBound < gbpRange.lowerBound, "ExchangeRateService checks E£ before £ to avoid GBP misdetection")
+}
+
+// Verify post-capture currency editing & default currency migration
+let expenseDetailSrc = readText("OpenExpense/Views/Spending/ExpenseDetailSheet.swift")
+let incomeDetailSrc = readText("OpenExpense/Views/Income/IncomeDetailSheet.swift")
+let migrationSrc = readText("OpenExpense/Services/CurrencyMigrationService.swift")
+expect(expenseDetailSrc.contains("Picker(\"Currency\""), "ExpenseDetailSheet supports editing transaction currency")
+expect(incomeDetailSrc.contains("Picker(\"Currency\""), "IncomeDetailSheet supports editing income currency")
+expect(!migrationSrc.isEmpty && settingsSrc.contains("CurrencyMigrationService.migrateAll"), "SettingsView uses CurrencyMigrationService when switching default currency")
 
 // MARK: - Summary
 

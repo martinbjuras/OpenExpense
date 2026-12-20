@@ -10,6 +10,10 @@ struct ExpenseDetailSheet: View {
     @Bindable var expense: Expense
 
     @State private var amountText: String
+    @State private var entryCurrencyCode: String
+    @State private var convertedAmountText: String
+    @State private var isConvertedManuallyEdited = false
+    @FocusState private var isConvertedFieldFocused: Bool
     @State private var merchant: String
     @State private var note: String
     @State private var date: Date
@@ -21,7 +25,20 @@ struct ExpenseDetailSheet: View {
 
     init(expense: Expense) {
         self.expense = expense
-        _amountText = State(initialValue: String(format: "%.2f", expense.amount))
+        let homeCode = CurrencyFormatter.currentCurrencyCode
+        let initialCurrency: String
+        let initialEntryAmount: Double
+        if let origCurrency = expense.originalCurrency, !origCurrency.isEmpty,
+           let origAmount = expense.originalAmount {
+            initialCurrency = origCurrency.uppercased()
+            initialEntryAmount = origAmount
+        } else {
+            initialCurrency = homeCode
+            initialEntryAmount = expense.amount
+        }
+        _entryCurrencyCode = State(initialValue: initialCurrency)
+        _amountText = State(initialValue: String(format: "%.2f", initialEntryAmount))
+        _convertedAmountText = State(initialValue: String(format: "%.2f", expense.amount))
         _merchant = State(initialValue: expense.merchant)
         _note = State(initialValue: expense.note)
         _date = State(initialValue: expense.date)
@@ -29,6 +46,14 @@ struct ExpenseDetailSheet: View {
         _selectedCard = State(initialValue: expense.card)
         _isRecurring = State(initialValue: expense.isRecurring)
         _originalCategoryID = State(initialValue: expense.category?.id)
+    }
+
+    private var homeCurrencyCode: String {
+        CurrencyFormatter.currentCurrencyCode
+    }
+
+    private var isForeignCurrency: Bool {
+        entryCurrencyCode.uppercased() != homeCurrencyCode.uppercased()
     }
 
     private var categoryChanged: Bool {
@@ -61,12 +86,11 @@ struct ExpenseDetailSheet: View {
                         )
                     }
 
-                    if let origAmount = expense.originalAmount,
-                       let origCurrency = expense.originalCurrency {
+                    if isForeignCurrency {
                         HStack(spacing: 8) {
                             Image(systemName: "globe")
                                 .font(.system(size: 13, weight: .semibold))
-                            Text("Originally \(CurrencyFormatter.format(origAmount, currencyCode: origCurrency)) • edit converted amount below if bank FX differed")
+                            Text("Converted to \(homeCurrencyCode) automatically • edit converted amount below if bank FX differed")
                                 .font(.system(size: 12, weight: .medium))
                         }
                         .foregroundStyle(Theme.textSecondary)
@@ -82,12 +106,64 @@ struct ExpenseDetailSheet: View {
 
                     MinimalCard(padding: 16, cornerRadius: 18) {
                         VStack(spacing: 14) {
-                            fieldRow(label: "Amount (\(CurrencyFormatter.currentSymbol))") {
+                            fieldRow(label: "Amount (\(CurrencyFormatter.symbol(for: entryCurrencyCode)))") {
                                 TextField("0.00", text: $amountText)
                                     .keyboardType(.decimalPad)
                                     .multilineTextAlignment(.trailing)
                                     .font(.system(size: 18, weight: .bold, design: .rounded))
                                     .foregroundStyle(Theme.textPrimary)
+                                    .onChange(of: amountText) { _, newValue in
+                                        if isForeignCurrency && !isConvertedManuallyEdited,
+                                           let parsed = CategorizationEngine.parseAmount(from: newValue), parsed > 0 {
+                                            let converted = ExchangeRateService.convert(parsed, from: entryCurrencyCode, to: homeCurrencyCode)
+                                            convertedAmountText = String(format: "%.2f", converted)
+                                        }
+                                    }
+                            }
+
+                            Divider().background(Theme.borderSubtle)
+
+                            HStack {
+                                Text("Currency")
+                                    .font(.system(size: 14, weight: .medium))
+                                    .foregroundStyle(Theme.textSecondary)
+                                Spacer()
+                                Picker("Currency", selection: $entryCurrencyCode) {
+                                    ForEach(CurrencyFormatter.pickerCurrencies(including: entryCurrencyCode), id: \.code) { currency in
+                                        Text(currency.name).tag(currency.code)
+                                    }
+                                }
+                                .pickerStyle(.menu)
+                                .labelsHidden()
+                                .lineLimit(1)
+                                .fixedSize(horizontal: true, vertical: false)
+                                .tint(Theme.textPrimary)
+                                .onChange(of: entryCurrencyCode) { _, newCode in
+                                    isConvertedManuallyEdited = false
+                                    if newCode.uppercased() != homeCurrencyCode.uppercased(),
+                                       let parsed = CategorizationEngine.parseAmount(from: amountText), parsed > 0 {
+                                        let converted = ExchangeRateService.convert(parsed, from: newCode, to: homeCurrencyCode)
+                                        convertedAmountText = String(format: "%.2f", converted)
+                                    }
+                                }
+                            }
+
+                            if isForeignCurrency {
+                                Divider().background(Theme.borderSubtle)
+
+                                fieldRow(label: "In \(homeCurrencyCode) (\(CurrencyFormatter.symbol(for: homeCurrencyCode)))") {
+                                    TextField("0.00", text: $convertedAmountText)
+                                        .keyboardType(.decimalPad)
+                                        .multilineTextAlignment(.trailing)
+                                        .font(.system(size: 16, weight: .semibold, design: .rounded))
+                                        .foregroundStyle(Theme.textSecondary)
+                                        .focused($isConvertedFieldFocused)
+                                        .onChange(of: convertedAmountText) { _, _ in
+                                            if isConvertedFieldFocused {
+                                                isConvertedManuallyEdited = true
+                                            }
+                                        }
+                                }
                             }
 
                             Divider().background(Theme.borderSubtle)
@@ -300,7 +376,19 @@ struct ExpenseDetailSheet: View {
 
     private func saveChanges() {
         if let parsed = CategorizationEngine.parseAmount(from: amountText), parsed > 0 {
-            expense.amount = parsed
+            if isForeignCurrency {
+                expense.originalAmount = parsed
+                expense.originalCurrency = entryCurrencyCode.uppercased()
+                if let customConverted = CategorizationEngine.parseAmount(from: convertedAmountText), customConverted > 0 {
+                    expense.amount = customConverted
+                } else {
+                    expense.amount = ExchangeRateService.convert(parsed, from: entryCurrencyCode, to: homeCurrencyCode)
+                }
+            } else {
+                expense.amount = parsed
+                expense.originalAmount = nil
+                expense.originalCurrency = nil
+            }
         }
         let cleanMerchant = merchant.trimmingCharacters(in: .whitespacesAndNewlines)
         if !cleanMerchant.isEmpty {

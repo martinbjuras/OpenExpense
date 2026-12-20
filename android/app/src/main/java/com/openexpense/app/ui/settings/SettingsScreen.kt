@@ -33,6 +33,7 @@ import androidx.compose.material.icons.rounded.Rule
 import androidx.compose.material.icons.rounded.School
 import androidx.compose.material.icons.rounded.Sms
 import androidx.compose.material.icons.rounded.Upload
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
@@ -42,6 +43,7 @@ import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -89,6 +91,7 @@ fun SettingsScreen(
     val listenerActive = remember { WalletNotificationListenerService.isEnabled(context) }
 
     var currencyMenuOpen by remember { mutableStateOf(false) }
+    var pendingCurrencyCode by remember { mutableStateOf<String?>(null) }
     var budgetText by remember(prefs.monthlyBudgetAmount) {
         mutableStateOf(prefs.monthlyBudgetAmount.toInt().toString())
     }
@@ -254,12 +257,21 @@ fun SettingsScreen(
                                 onDismissRequest = { currencyMenuOpen = false },
                                 containerColor = colors.surfaceElevated
                             ) {
-                                CurrencyFormatter.commonCurrencies.forEach { (code, label) ->
+                                CurrencyFormatter.pickerCurrencies(prefs.currencyCode).forEach { (code, label) ->
                                     DropdownMenuItem(
                                         text = { Text(label, color = colors.textPrimary) },
                                         onClick = {
-                                            viewModel.setCurrencyCode(code)
                                             currencyMenuOpen = false
+                                            if (!code.equals(prefs.currencyCode, ignoreCase = true)) {
+                                                val hasData = uiState.expenses.isNotEmpty() ||
+                                                    uiState.income.isNotEmpty() ||
+                                                    uiState.recurringExpenses.isNotEmpty()
+                                                if (hasData) {
+                                                    pendingCurrencyCode = code
+                                                } else {
+                                                    viewModel.changeCurrencyCode(code, convertExisting = true)
+                                                }
+                                            }
                                         }
                                     )
                                 }
@@ -442,6 +454,48 @@ fun SettingsScreen(
                 modifier = Modifier.padding(horizontal = 4.dp)
             )
         }
+    }
+
+    pendingCurrencyCode?.let { nextCode ->
+        AlertDialog(
+            onDismissRequest = { pendingCurrencyCode = null },
+            containerColor = colors.surface,
+            title = {
+                Text(
+                    text = "Switch Currency to $nextCode?",
+                    color = colors.textPrimary,
+                    fontWeight = FontWeight.Bold
+                )
+            },
+            text = {
+                Text(
+                    text = "Convert your existing ${prefs.currencyCode} entries to $nextCode using current exchange rates (keeping their original ${prefs.currencyCode} amounts), or only change the display symbol?",
+                    color = colors.textSecondary,
+                    fontSize = 14.sp
+                )
+            },
+            confirmButton = {
+                Column(horizontalAlignment = Alignment.End) {
+                    TextButton(onClick = {
+                        viewModel.changeCurrencyCode(nextCode, convertExisting = true)
+                        pendingCurrencyCode = null
+                    }) {
+                        Text("Convert Existing Data", color = colors.accentPositive, fontWeight = FontWeight.SemiBold)
+                    }
+                    TextButton(onClick = {
+                        viewModel.changeCurrencyCode(nextCode, convertExisting = false)
+                        pendingCurrencyCode = null
+                    }) {
+                        Text("Change Symbol Only", color = colors.textPrimary)
+                    }
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingCurrencyCode = null }) {
+                    Text("Cancel", color = colors.textSecondary)
+                }
+            }
+        )
     }
 }
 

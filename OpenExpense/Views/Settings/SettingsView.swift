@@ -21,12 +21,26 @@ struct SettingsView: View {
 
     var onReplayTutorial: (() -> Void)? = nil
 
+    private struct PendingCurrencyChange {
+        let rawSelection: String
+        let oldCode: String
+        let newCode: String
+    }
+
     @State private var budgetInput = ""
     @State private var showResetConfirmation = false
+    @State private var pendingCurrencyChange: PendingCurrencyChange?
     @State private var showCSVImporter = false
     @State private var importMessage: String?
     @State private var csvURL: URL?
     @State private var jsonURL: URL?
+
+    private var currencyPickerSelection: Binding<String> {
+        Binding(
+            get: { currencyCode },
+            set: { handleCurrencySelectionChange(to: $0) }
+        )
+    }
 
     var body: some View {
         NavigationStack {
@@ -246,9 +260,9 @@ struct SettingsView: View {
                                     .font(.system(size: 15, weight: .medium))
                                     .foregroundStyle(Theme.textPrimary)
                                 Spacer(minLength: 8)
-                                Picker("Currency", selection: $currencyCode) {
+                                Picker("Currency", selection: currencyPickerSelection) {
                                     Text("Auto (\(Locale.current.currency?.identifier ?? "USD"))").tag("")
-                                    ForEach(CurrencyFormatter.commonCurrencies, id: \.code) { item in
+                                    ForEach(CurrencyFormatter.pickerCurrencies(including: currencyCode), id: \.code) { item in
                                         Text(item.name).tag(item.code)
                                     }
                                 }
@@ -370,7 +384,78 @@ struct SettingsView: View {
             } message: {
                 Text(importMessage ?? "")
             }
+            .alert(
+                "Switch Currency to \(pendingCurrencyChange?.newCode ?? "")?",
+                isPresented: Binding(
+                    get: { pendingCurrencyChange != nil },
+                    set: { if !$0 { pendingCurrencyChange = nil } }
+                )
+            ) {
+                Button("Convert Existing Data") {
+                    if let pending = pendingCurrencyChange {
+                        applyCurrencyChange(pending, convertExisting: true)
+                    }
+                    pendingCurrencyChange = nil
+                }
+                Button("Change Symbol Only") {
+                    if let pending = pendingCurrencyChange {
+                        applyCurrencyChange(pending, convertExisting: false)
+                    }
+                    pendingCurrencyChange = nil
+                }
+                Button("Cancel", role: .cancel) {
+                    pendingCurrencyChange = nil
+                }
+            } message: {
+                if let pending = pendingCurrencyChange {
+                    Text("Convert your existing \(pending.oldCode) entries to \(pending.newCode) using current exchange rates (keeping their original \(pending.oldCode) amounts), or only change the display symbol?")
+                }
+            }
         }
+    }
+
+    private func handleCurrencySelectionChange(to newSelection: String) {
+        let oldEffective = CurrencyFormatter.effectiveCode(for: currencyCode)
+        let newEffective = CurrencyFormatter.effectiveCode(for: newSelection)
+
+        guard oldEffective != newEffective else {
+            currencyCode = newSelection
+            return
+        }
+
+        let hasExistingData = !expenses.isEmpty || !income.isEmpty || !recurringItems.isEmpty
+        if !hasExistingData {
+            if budgetAmount > 0 {
+                budgetAmount = ExchangeRateService.convert(budgetAmount, from: oldEffective, to: newEffective).rounded()
+                budgetInput = String(format: "%.0f", budgetAmount)
+            }
+            currencyCode = newSelection
+            prepareExports()
+            return
+        }
+
+        pendingCurrencyChange = PendingCurrencyChange(
+            rawSelection: newSelection,
+            oldCode: oldEffective,
+            newCode: newEffective
+        )
+    }
+
+    private func applyCurrencyChange(_ change: PendingCurrencyChange, convertExisting: Bool) {
+        if convertExisting {
+            var updatedBudget = budgetAmount
+            CurrencyMigrationService.migrateAll(
+                from: change.oldCode,
+                to: change.newCode,
+                in: modelContext,
+                budgetAmount: &updatedBudget
+            )
+            budgetAmount = updatedBudget
+            budgetInput = String(format: "%.0f", budgetAmount)
+        }
+        currencyCode = change.rawSelection
+        prepareExports()
+        Haptics.success()
     }
 
     private func handleCSVImport(_ result: Result<[URL], Error>) {

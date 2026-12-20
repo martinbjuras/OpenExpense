@@ -79,14 +79,47 @@ enum BankMessageParser {
     }
 
     private static func extractSmartAmount(from text: String) -> Double? {
-        // Matches currency-prefixed or suffixed amounts like "$12.50", "QAR 45.00", "EUR 19,99", "45.00 USD"
-        let patterns = [
-            #"(?:[$€£¥₹]|USD|EUR|GBP|QAR|AED|SAR|CAD|AUD|SEK|NOK|DKK|CHF)\s*([0-9][0-9,\.]*)"#,
-            #"([0-9][0-9,\.]*)\s*(?:USD|EUR|GBP|QAR|AED|SAR|CAD|AUD|SEK|NOK|DKK|CHF|kr)"#,
+        // 1. Check known currency symbols (including EGP formats like E£, L.E., ج.م)
+        let symbolPatterns = [
+            #"(?:E£|£E|L\.?E\.?|ج\.م|ر\.ق|د\.إ|ر\.س|د\.ك|د\.ب|ر\.ع|د\.أ|د\.م|QR|KD|BD|JD|RM|Rp\.?|Rs\.?|KSh|[$€£¥₹₩₺฿₪₱₫₦₴৳₾₡₵])\s*([0-9][0-9,\.]*)"#,
+            #"([0-9][0-9,\.]*)\s*(?:E£|£E|L\.?E\.?|ج\.م|ر\.ق|د\.إ|ر\.س|kr|zł|Kč|Ft|lei)\b"#
+        ]
+        for pattern in symbolPatterns {
+            if let raw = firstCapture(pattern: pattern, in: text),
+               let parsed = CategorizationEngine.parseAmount(from: raw),
+               parsed > 0 {
+                return parsed
+            }
+        }
+
+        // 2. Check any known 3-letter ISO currency code adjacent to a number (e.g. "EGP 250.00", "250.00 EGP")
+        let knownCodes = Set(ExchangeRateService.fallbackRatesPerUSD.keys).union(ExchangeRateService.ratesPerUSD.keys)
+        let isoPatterns = [
+            (#"\b([A-Z]{3})\s*([0-9][0-9,\.]*)"#, 1, 2),
+            (#"([0-9][0-9,\.]*)\s*([A-Z]{3})\b"#, 2, 1)
+        ]
+        for (pattern, codeGroup, amountGroup) in isoPatterns {
+            if let regex = try? NSRegularExpression(pattern: pattern, options: [.caseInsensitive]) {
+                let range = NSRange(text.startIndex..<text.endIndex, in: text)
+                for match in regex.matches(in: text, range: range) {
+                    guard let codeRange = Range(match.range(at: codeGroup), in: text),
+                          let amountRange = Range(match.range(at: amountGroup), in: text) else { continue }
+                    let candidateCode = String(text[codeRange]).uppercased()
+                    if knownCodes.contains(candidateCode),
+                       let parsed = CategorizationEngine.parseAmount(from: String(text[amountRange])),
+                       parsed > 0 {
+                        return parsed
+                    }
+                }
+            }
+        }
+
+        // 3. Fallback keyword & decimal amount patterns
+        let fallbackPatterns = [
             #"(?:spent|paid|purchase|charged|debited|credited|received|amount|total)[^0-9]{0,12}([0-9][0-9,\.]*)"#,
             #"([0-9]+[\.,][0-9]{2})"#
         ]
-        for pattern in patterns {
+        for pattern in fallbackPatterns {
             if let raw = firstCapture(pattern: pattern, in: text),
                let parsed = CategorizationEngine.parseAmount(from: raw),
                parsed > 0 {

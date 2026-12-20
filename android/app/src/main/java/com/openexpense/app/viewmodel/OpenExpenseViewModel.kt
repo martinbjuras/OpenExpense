@@ -19,6 +19,7 @@ import com.openexpense.app.service.BankMessageParser
 import com.openexpense.app.service.CSVImportResult
 import com.openexpense.app.service.CSVImporter
 import com.openexpense.app.service.CategorizationEngine
+import com.openexpense.app.service.CurrencyMigrationService
 import com.openexpense.app.service.ExchangeRateService
 import com.openexpense.app.service.RecurringService
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -191,6 +192,13 @@ class OpenExpenseViewModel(
     // Preferences
     fun setAppearance(appearance: AppAppearance) = viewModelScope.launch { prefsManager.setAppearance(appearance) }
     fun setCurrencyCode(code: String) = viewModelScope.launch { prefsManager.setCurrencyCode(code) }
+    fun changeCurrencyCode(newCode: String, convertExisting: Boolean) = viewModelScope.launch {
+        val oldCode = prefsManager.currentPreferences().currencyCode
+        if (convertExisting && !oldCode.equals(newCode, ignoreCase = true)) {
+            CurrencyMigrationService.migrateAll(oldCode, newCode, dao, prefsManager)
+        }
+        prefsManager.setCurrencyCode(newCode)
+    }
     fun setMonthlyBudgetEnabled(enabled: Boolean) = viewModelScope.launch { prefsManager.setMonthlyBudgetEnabled(enabled) }
     fun setMonthlyBudgetAmount(amount: Double) = viewModelScope.launch { prefsManager.setMonthlyBudgetAmount(amount) }
     fun setExcludeRecurring(exclude: Boolean) = viewModelScope.launch { prefsManager.setExcludeRecurring(exclude) }
@@ -211,15 +219,18 @@ class OpenExpenseViewModel(
         isRecurring: Boolean,
         foreignCurrency: String?,
         rememberRule: Boolean = false,
-        existingId: String? = null
+        existingId: String? = null,
+        customConvertedAmount: Double? = null
     ) = viewModelScope.launch {
         val homeCurrency = prefsManager.currentPreferences().currencyCode
         val isForeign = !foreignCurrency.isNullOrBlank() && !foreignCurrency.equals(homeCurrency, ignoreCase = true)
         val homeAmount = if (isForeign) {
-            ExchangeRateService.convert(amount, foreignCurrency!!, homeCurrency)
+            customConvertedAmount?.takeIf { it > 0.0 }
+                ?: ExchangeRateService.convert(amount, foreignCurrency!!, homeCurrency)
         } else {
             amount
         }
+        val existingExpense = existingId?.let { id -> dao.getAllExpenses().firstOrNull { it.id == id } }
         val card = cardId?.let { id -> dao.getAllCards().firstOrNull { it.id == id } }
         val resolvedCategory = categoryId?.let { id -> dao.getAllCategories().firstOrNull { it.id == id } }
             ?: CategorizationEngine.matchCategory(merchant, card = card, dao = dao)
@@ -230,10 +241,11 @@ class OpenExpenseViewModel(
             merchant = merchant.trim().ifEmpty { "Expense" },
             dateMillis = dateMillis,
             note = note.trim(),
-            cardName = card?.name,
+            cardName = card?.name ?: existingExpense?.cardName,
+            isAutoLogged = existingExpense?.isAutoLogged ?: false,
             isRecurring = isRecurring,
             originalAmount = if (isForeign) amount else null,
-            originalCurrency = if (isForeign) foreignCurrency else null,
+            originalCurrency = if (isForeign) foreignCurrency?.uppercase() else null,
             categoryId = resolvedCategory?.id,
             cardId = card?.id
         )
@@ -245,7 +257,7 @@ class OpenExpenseViewModel(
                 RecurringExpenseEntity(
                     title = entity.merchant,
                     amount = amount,
-                    currencyCode = if (isForeign) foreignCurrency else null,
+                    currencyCode = if (isForeign) foreignCurrency?.uppercase() else null,
                     dayOfMonth = cal.get(Calendar.DAY_OF_MONTH),
                     note = entity.note,
                     isActive = true,
@@ -272,12 +284,14 @@ class OpenExpenseViewModel(
         note: String,
         cardId: String?,
         foreignCurrency: String?,
-        existingId: String? = null
+        existingId: String? = null,
+        customConvertedAmount: Double? = null
     ) = viewModelScope.launch {
         val homeCurrency = prefsManager.currentPreferences().currencyCode
         val isForeign = !foreignCurrency.isNullOrBlank() && !foreignCurrency.equals(homeCurrency, ignoreCase = true)
         val homeAmount = if (isForeign) {
-            ExchangeRateService.convert(amount, foreignCurrency!!, homeCurrency)
+            customConvertedAmount?.takeIf { it > 0.0 }
+                ?: ExchangeRateService.convert(amount, foreignCurrency!!, homeCurrency)
         } else {
             amount
         }
@@ -291,7 +305,7 @@ class OpenExpenseViewModel(
                 dateMillis = dateMillis,
                 note = note.trim(),
                 originalAmount = if (isForeign) amount else null,
-                originalCurrency = if (isForeign) foreignCurrency else null,
+                originalCurrency = if (isForeign) foreignCurrency?.uppercase() else null,
                 cardId = cardId
             )
         )

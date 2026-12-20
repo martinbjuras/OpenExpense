@@ -33,7 +33,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import java.util.Locale
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.openexpense.app.data.entities.IncomeEntryEntity
@@ -58,7 +62,8 @@ fun AddIncomeSheet(
         note: String,
         cardId: String?,
         foreignCurrency: String?,
-        existingId: String?
+        existingId: String?,
+        customConvertedAmount: Double?
     ) -> Unit,
     onDelete: ((IncomeEntryEntity) -> Unit)? = null
 ) {
@@ -81,9 +86,22 @@ fun AddIncomeSheet(
     var selectedCardId by remember { mutableStateOf(editingIncome?.cardId) }
     var selectedCurrency by remember { mutableStateOf(editingIncome?.originalCurrency ?: homeCurrency) }
     var currencyMenuOpen by remember { mutableStateOf(false) }
+    var convertedAmountText by remember {
+        mutableStateOf(
+            if (editingIncome != null) String.format(Locale.US, "%.2f", editingIncome.amount) else ""
+        )
+    }
+    var isConvertedManuallyEdited by remember { mutableStateOf(false) }
 
     val parsedAmount = amountText.toDoubleOrNull() ?: 0.0
     val isForeign = !selectedCurrency.equals(homeCurrency, ignoreCase = true)
+
+    LaunchedEffect(amountText, selectedCurrency) {
+        if (isForeign && !isConvertedManuallyEdited && parsedAmount > 0.0) {
+            val converted = ExchangeRateService.convert(parsedAmount, selectedCurrency, homeCurrency)
+            convertedAmountText = String.format(Locale.US, "%.2f", converted)
+        }
+    }
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -140,10 +158,11 @@ fun AddIncomeSheet(
                             onDismissRequest = { currencyMenuOpen = false },
                             containerColor = colors.surfaceElevated
                         ) {
-                            CurrencyFormatter.commonCurrencies.forEach { (code, label) ->
+                            CurrencyFormatter.pickerCurrencies(selectedCurrency).forEach { (code, label) ->
                                 DropdownMenuItem(
                                     text = { Text(label, color = colors.textPrimary) },
                                     onClick = {
+                                        isConvertedManuallyEdited = false
                                         selectedCurrency = code
                                         currencyMenuOpen = false
                                     }
@@ -168,6 +187,35 @@ fun AddIncomeSheet(
                         fontSize = 12.sp
                     )
                 }
+            }
+
+            if (editingIncome != null && isForeign) {
+                OutlinedTextField(
+                    value = convertedAmountText,
+                    onValueChange = { next ->
+                        convertedAmountText = next.filter { it.isDigit() || it == '.' }
+                        isConvertedManuallyEdited = true
+                    },
+                    label = {
+                        Text(
+                            "In $homeCurrency (${CurrencyFormatter.symbol(homeCurrency)}) — edit if bank FX differed",
+                            color = colors.textSecondary,
+                            fontSize = 12.sp
+                        )
+                    },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                    singleLine = true,
+                    shape = RoundedCornerShape(14.dp),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedContainerColor = colors.surface,
+                        unfocusedContainerColor = colors.surface,
+                        focusedBorderColor = colors.border,
+                        unfocusedBorderColor = colors.borderSubtle,
+                        focusedTextColor = colors.textPrimary,
+                        unfocusedTextColor = colors.textPrimary
+                    ),
+                    modifier = Modifier.fillMaxWidth()
+                )
             }
 
             OutlinedTextField(
@@ -262,7 +310,8 @@ fun AddIncomeSheet(
                             note,
                             selectedCardId,
                             if (isForeign) selectedCurrency else null,
-                            editingIncome?.id
+                            editingIncome?.id,
+                            if (editingIncome != null && isForeign) convertedAmountText.toDoubleOrNull() else null
                         )
                         onDismiss()
                     },

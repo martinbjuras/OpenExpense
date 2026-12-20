@@ -301,7 +301,7 @@ struct AddExpenseSheet: View {
             Spacer()
 
             Menu {
-                ForEach(CurrencyFormatter.commonCurrencies, id: \.code) { item in
+                ForEach(CurrencyFormatter.pickerCurrencies(including: entryCurrencyCode), id: \.code) { item in
                     Button {
                         Haptics.selection()
                         withAnimation(Theme.springSnappy) {

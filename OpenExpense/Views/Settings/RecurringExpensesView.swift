@@ -293,7 +293,7 @@ struct RecurringEditorSheet: View {
                                     .foregroundStyle(Theme.textSecondary)
                                 Spacer()
                                 Picker("Currency", selection: $entryCurrencyCode) {
-                                    ForEach(CurrencyFormatter.commonCurrencies, id: \.code) { currency in
+                                    ForEach(CurrencyFormatter.pickerCurrencies(including: entryCurrencyCode), id: \.code) { currency in
                                         Text(currency.name).tag(currency.code)
                                     }
                                 }
