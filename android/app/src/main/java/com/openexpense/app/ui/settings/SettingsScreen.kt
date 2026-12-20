@@ -159,14 +159,14 @@ fun SettingsScreen(
                     Spacer(modifier = Modifier.width(12.dp))
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "Google Wallet Auto-Logging",
+                            text = "Wallet & Card Auto-Logging",
                             color = colors.textPrimary,
                             fontSize = 15.sp,
                             fontWeight = FontWeight.Bold
                         )
                         Text(
-                            text = if (listenerActive) "Notification listener active • On-device"
-                            else "Tap to enable automatic tap-to-pay logging",
+                            text = if (listenerActive) "Google Pay, Wallet & card alerts active"
+                            else "Tap to enable automatic tap-to-pay & card logging",
                             color = if (listenerActive) colors.accentPositive else colors.textSecondary,
                             fontSize = 12.sp
                         )

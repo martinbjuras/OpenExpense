@@ -37,6 +37,7 @@ data class UserPreferences(
     val overviewCardsExpanded: Boolean = true,
     val hasCompletedOnboarding: Boolean = false,
     val autoLogEnabled: Boolean = true,
+    val autoLogCardAlerts: Boolean = true,
     val notifyOnAutoLog: Boolean = true
 ) {
     companion object {
@@ -55,6 +56,7 @@ class PreferencesManager(private val context: Context) {
         val OVERVIEW_CARDS_EXPANDED = booleanPreferencesKey("overviewCardsExpanded")
         val HAS_COMPLETED_ONBOARDING = booleanPreferencesKey("hasCompletedOnboarding")
         val AUTO_LOG_ENABLED = booleanPreferencesKey("autoLogEnabled")
+        val AUTO_LOG_CARD_ALERTS = booleanPreferencesKey("autoLogCardAlerts")
         val NOTIFY_ON_AUTO_LOG = booleanPreferencesKey("notifyOnAutoLog")
         val CACHED_RATES_JSON = stringPreferencesKey("cachedExchangeRatesJson")
         val CACHED_RATES_UPDATED_AT = longPreferencesKey("cachedExchangeRatesUpdatedAt")
@@ -72,6 +74,7 @@ class PreferencesManager(private val context: Context) {
             overviewCardsExpanded = prefs[Keys.OVERVIEW_CARDS_EXPANDED] ?: true,
             hasCompletedOnboarding = prefs[Keys.HAS_COMPLETED_ONBOARDING] ?: false,
             autoLogEnabled = prefs[Keys.AUTO_LOG_ENABLED] ?: true,
+            autoLogCardAlerts = prefs[Keys.AUTO_LOG_CARD_ALERTS] ?: true,
             notifyOnAutoLog = prefs[Keys.NOTIFY_ON_AUTO_LOG] ?: true
         )
     }
@@ -108,6 +111,10 @@ class PreferencesManager(private val context: Context) {
 
     suspend fun setAutoLogEnabled(enabled: Boolean) {
         context.dataStore.edit { it[Keys.AUTO_LOG_ENABLED] = enabled }
+    }
+
+    suspend fun setAutoLogCardAlerts(enabled: Boolean) {
+        context.dataStore.edit { it[Keys.AUTO_LOG_CARD_ALERTS] = enabled }
     }
 
     suspend fun setNotifyOnAutoLog(enabled: Boolean) {

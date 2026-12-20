@@ -104,9 +104,9 @@ private fun AutoLogSetupContent(uiState: AppUiState, viewModel: OpenExpenseViewM
     var sampleText by remember { mutableStateOf("Paid $6.50 at Starbucks using Main Card") }
     var simResult by remember { mutableStateOf<String?>(null) }
 
-    Text("Google Wallet Auto-Logging", color = colors.textPrimary, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+    Text("Wallet & Card Auto-Logging", color = colors.textPrimary, fontSize = 20.sp, fontWeight = FontWeight.Bold)
     Text(
-        text = "Android can automatically capture Google Wallet, Google Pay, and bank notifications directly on-device with zero Shortcuts or cloud servers.",
+        text = "Automatically capture Google Wallet, Google Pay, Samsung Wallet, Curve, Revolut, Wise, and card/bank payment notifications directly on-device with zero cloud servers.",
         color = colors.textSecondary,
         fontSize = 13.sp
     )
@@ -138,6 +138,27 @@ private fun AutoLogSetupContent(uiState: AppUiState, viewModel: OpenExpenseViewM
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text("Capture card & bank alerts", color = colors.textPrimary, fontSize = 14.sp)
+                Text(
+                    "Also detect card purchase notifications from banking apps",
+                    color = colors.textTertiary,
+                    fontSize = 11.sp
+                )
+            }
+            Switch(
+                checked = uiState.prefs.autoLogCardAlerts,
+                onCheckedChange = { viewModel.setAutoLogCardAlerts(it) },
+                colors = SwitchDefaults.colors(checkedTrackColor = colors.accentPositive)
+            )
+        }
+
+        Spacer(modifier = Modifier.height(10.dp))
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
             Text("Confirmation notification", color = colors.textPrimary, fontSize = 14.sp)
             Switch(
                 checked = uiState.prefs.notifyOnAutoLog,
@@ -158,6 +179,26 @@ private fun AutoLogSetupContent(uiState: AppUiState, viewModel: OpenExpenseViewM
     // Simulator
     MinimalCard(padding = 16.dp, cornerRadius = 18.dp) {
         Text("Test Auto-Log Simulator", color = colors.textPrimary, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+        Spacer(modifier = Modifier.height(8.dp))
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            listOf(
+                "Google Pay" to "Paid £8.50 at Pret A Manger with Visa •••• 1234",
+                "Card SMS" to "Card ending 4321 charged EGP 250.00 at Costa Coffee"
+            ).forEach { (chipLabel, sample) ->
+                Box(
+                    modifier = Modifier
+                        .clip(CircleShape)
+                        .background(colors.surfaceElevated)
+                        .clickable { sampleText = sample }
+                        .padding(horizontal = 10.dp, vertical = 6.dp)
+                ) {
+                    Text(chipLabel, color = colors.textSecondary, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                }
+            }
+        }
         Spacer(modifier = Modifier.height(8.dp))
         SimpleInput(value = sampleText, onValueChange = { sampleText = it }, placeholder = "Sample notification text")
         Spacer(modifier = Modifier.height(10.dp))

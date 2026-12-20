@@ -205,6 +205,7 @@ class OpenExpenseViewModel(
     fun setOverviewCardsExpanded(expanded: Boolean) = viewModelScope.launch { prefsManager.setOverviewCardsExpanded(expanded) }
     fun setHasCompletedOnboarding(done: Boolean) = viewModelScope.launch { prefsManager.setHasCompletedOnboarding(done) }
     fun setAutoLogEnabled(enabled: Boolean) = viewModelScope.launch { prefsManager.setAutoLogEnabled(enabled) }
+    fun setAutoLogCardAlerts(enabled: Boolean) = viewModelScope.launch { prefsManager.setAutoLogCardAlerts(enabled) }
     fun setNotifyOnAutoLog(enabled: Boolean) = viewModelScope.launch { prefsManager.setNotifyOnAutoLog(enabled) }
     fun forceRefreshRates() = viewModelScope.launch { ExchangeRateService.refreshRatesIfNeeded(prefsManager, force = true) }
 
@@ -351,16 +352,24 @@ class OpenExpenseViewModel(
         }
         val foreign = parsed.detectedCurrency?.takeIf { !it.equals(home, ignoreCase = true) }
         val amount = if (foreign != null) ExchangeRateService.convert(parsed.amount, foreign, home) else parsed.amount
+        val matchedCard = parsed.matchedRule?.cardId?.let { id ->
+            dao.getAllCards().firstOrNull { it.id == id }
+        } ?: CategorizationEngine.matchCard(parsed.extractedCardName, dao)
+
+        if (!parsed.extractedCardName.isNullOrBlank()) {
+            prefsManager.recordDiscoveredCard(parsed.extractedCardName)
+        }
+
         if (parsed.isIncome) {
             dao.upsertIncome(
                 IncomeEntryEntity(
                     amount = amount,
                     source = parsed.merchant,
-                    accountLabel = parsed.matchedRule?.name ?: "Bank",
+                    accountLabel = matchedCard?.name ?: parsed.matchedRule?.name ?: "Bank",
                     note = "Simulated auto-log",
                     originalAmount = if (foreign != null) parsed.amount else null,
                     originalCurrency = foreign,
-                    cardId = parsed.matchedRule?.cardId
+                    cardId = matchedCard?.id
                 )
             )
             onResult("Logged income: ${parsed.merchant}")
@@ -368,6 +377,7 @@ class OpenExpenseViewModel(
             val cat = CategorizationEngine.matchCategory(
                 merchant = parsed.merchant,
                 overrideName = parsed.matchedRule?.defaultCategoryName,
+                card = matchedCard,
                 dao = dao
             )
             dao.upsertExpense(
@@ -375,11 +385,12 @@ class OpenExpenseViewModel(
                     amount = amount,
                     merchant = parsed.merchant,
                     note = "Simulated auto-log",
+                    cardName = matchedCard?.name ?: parsed.extractedCardName,
                     isAutoLogged = true,
                     originalAmount = if (foreign != null) parsed.amount else null,
                     originalCurrency = foreign,
                     categoryId = cat?.id,
-                    cardId = parsed.matchedRule?.cardId
+                    cardId = matchedCard?.id
                 )
             )
             onResult("Logged ${parsed.merchant} → ${cat?.name ?: "Other"}")
